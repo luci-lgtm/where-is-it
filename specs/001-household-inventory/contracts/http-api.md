@@ -16,7 +16,7 @@ address, and the local dev server in development, may call it from a browser.
 | `GET /api/events` | Live stream of changes |
 | `POST /api/actions` | Runs actions |
 | `POST /api/changes/:id/undo` | Undoes a change |
-| `GET /api/changes` | History, newest first; filters `person`, `product`, `place`; paged with `before` |
+| `GET /api/changes` | History, newest first; filters `person`, `product`, `place` (with the places inside it); `limit` (30, at most 500), paged with `before`. Returns `{ changes, more, people }` |
 | `POST /api/assistant/interpret` | Text → proposed actions; writes nothing |
 | `POST /api/assistant/transcribe` | Audio → text; writes nothing |
 | `POST /api/assistant/tags` | `{ name }` → `{ tags }`; writes nothing |
@@ -44,8 +44,8 @@ Response: `{ "changes": [ { "id", "summary" } ] }`. The app offers undo with the
 ## Live stream
 
 `text/event-stream`. Each event is `data: {"revision": n}`, the id of the latest change: one on
-connecting and one after every change or undo. If the app's revision differs, it reloads the
-snapshot. A comment is sent every 20 seconds; after 45 seconds without any, the app shows that the
+connecting, one after every change or undo, and one every 20 seconds, which also covers imports made
+outside the server. If the app's revision differs, it reloads the snapshot. After 45 seconds of silence, the app shows that the
 laptop is not responding. Streams of people who lose access are closed.
 
 ## Assistant

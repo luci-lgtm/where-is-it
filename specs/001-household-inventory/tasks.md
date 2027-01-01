@@ -159,9 +159,9 @@ Every command runs in Docker. Nothing is installed on the laptop.
 
 **Independent Test**: Make changes with two accounts, then filter by person and by item
 
-- [ ] T064 [US4] Test `GET /api/changes` in `server/tests/history.test.ts`: order, filters, paging, name kept after a person is removed
-- [ ] T065 [US4] Implement `GET /api/changes` in `server/src/routes/changes.ts`
-- [ ] T066 [US4] Build the history page with filters, undo and a mark for assistant changes in `app/src/pages/History.tsx`
+- [X] T064 [US4] Test `GET /api/changes` in `server/tests/history.test.ts`: order, filters, paging, name kept after a person is removed
+- [X] T065 [US4] Implement `GET /api/changes` in `server/src/routes/changes.ts`
+- [X] T066 [US4] Build the history page with filters, undo and a mark for assistant changes in `app/src/pages/History.tsx`
 
 **Checkpoint**: Every change made so far can be read and traced
 
@@ -173,14 +173,14 @@ Every command runs in Docker. Nothing is installed on the laptop.
 
 **Independent Test**: Open items on each floor and in the cabin from search, and see the right place lit up
 
-- [ ] T067 [US5] Write `server/migrations/005_floor_plans.sql` adding the map fields, with data-model.md `place.shape` and `place.plan`
-- [ ] T068 [US5] Test importing in `server/tests/import-plan.test.ts`: invalid shapes refused, importing again keeps places and their contents, recorded in the history
-- [ ] T069 [US5] Define the floor plan file format in `shared/floor-plan.ts` and implement the import in `server/src/import-plan.ts`
-- [ ] T070 [US5] Draw the map in `app/src/components/HouseMap.tsx`: simple rectangles for rooms without shapes, tap a room, smooth zoom to the lit place, nearest parent with a shape
-- [ ] T071 [US5] Add the map and level selector, with the cabin separate, to `app/src/pages/Home.tsx` and `app/src/pages/Place.tsx`
-- [ ] T072 [US5] **Owner** decides whether Claude Code may read the scans, which sends them to Anthropic; then trace `house-plans/Parter.pdf` into `house-plans/floor-0.json`, or the owner provides room measurements instead
-- [ ] T073 [US5] Trace `house-plans/Etaj.pdf` into `house-plans/floor-1.json` the same way
-- [ ] T074 [US5] **Owner** corrects both drawings and lists the storage places; update `house-plans/floor-0.json` and `house-plans/floor-1.json`, then import them
+- [X] T067 [US5] Write `server/migrations/005_floor_plans.sql` adding the map fields, with data-model.md `place.shape` and `place.plan`
+- [X] T068 [US5] Test importing in `server/tests/import-plan.test.ts`: invalid shapes refused, importing again keeps places and their contents, recorded in the history
+- [X] T069 [US5] Define the floor plan file format in `shared/floor-plan.ts` and implement the import in `server/src/import-plan.ts`
+- [X] T070 [US5] Draw the map in `app/src/components/HouseMap.tsx`: simple rectangles for rooms without shapes, tap a room, smooth zoom to the lit place, nearest parent with a shape
+- [X] T071 [US5] Add the map and level selector, with the cabin separate, to `app/src/pages/Home.tsx` and `app/src/pages/Place.tsx`
+- [X] T072 [US5] **Owner** decides whether Claude Code may read the scans, which sends them to Anthropic; then trace `house-plans/Parter.pdf` into `house-plans/floor-0.json`, or the owner provides room measurements instead
+- [X] T073 [US5] Trace `house-plans/Etaj.pdf` into `house-plans/floor-1.json` the same way
+- [ ] T074 [US5] **Owner** corrects both drawings and lists the storage places; update `house-plans/floor-0.json` and `house-plans/floor-1.json`, then import them (rooms corrected and imported; the furniture comes later)
 
 **Checkpoint**: The real house appears after sign-in, and nothing from `house-plans/` is in git
 

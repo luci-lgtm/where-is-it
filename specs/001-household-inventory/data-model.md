@@ -39,6 +39,9 @@ ends their sessions, live streams and notifications; the history keeps their nam
 - A place cannot be moved inside itself or its own contents.
 - It can be deleted only when it has no places and no stock entries.
 - On the map, a place without a shape highlights its nearest parent that has one.
+- Importing a plan matches places by name inside their parent, so they keep their contents. Places
+  missing from the file stay, without a shape.
+- A place moved to another level loses its shape, and so does everything inside it.
 
 ## product
 
@@ -102,7 +105,7 @@ and floor plans are recorded too. An import is recorded under the owner.
 **Undo** restores the "before" rows, as a new change. Rows written by the minimum rule are marked
 `derived`: undo does not restore them but applies the rule again. Quantities are restored by the difference, so
 someone else's later change is kept. If a row can no longer be restored, undo is refused with a
-reason.
+reason. So is an undo that would leave nobody with access.
 
 ## push_subscription
 

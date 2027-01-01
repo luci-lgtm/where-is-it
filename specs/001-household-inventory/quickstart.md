@@ -25,7 +25,7 @@ After the first start, turn off key expiry for the device in the Tailscale admin
 Import a floor plan kept in `house-plans/`:
 
 ```bash
-docker compose run --rm -v ./house-plans:/house-plans:ro server node src/import-plan.ts /house-plans/floor-1.json
+docker compose run --rm --no-deps -v ./house-plans:/house-plans:ro server node server/src/import-plan.ts /house-plans/floor-1.json
 ```
 
 ## Automated tests

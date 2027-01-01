@@ -235,3 +235,24 @@ li.found.with-quantity .row { outline: 3px solid var(--attention); }
 .bought { color: var(--muted); }
 
 .expired .row { outline: 3px solid var(--attention); }
+
+.change { display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; }
+.change .item-text { min-width: 0; overflow-wrap: anywhere; }
+.undone { text-decoration: line-through; color: var(--muted); }
+.mark { align-self: flex-start; border: 2px solid var(--cobalt); color: var(--cobalt); border-radius: 999px; padding: 0 0.5rem; font-size: 0.8rem; }
+.change button { flex: none; background: var(--background); color: var(--cobalt); font-weight: 700; }
+.filters { display: grid; gap: 0.8rem; }
+
+.level-map { display: grid; gap: 0.6rem; align-content: start; }
+.map { display: block; width: 100%; max-height: 60dvh; border-radius: 12px; }
+.map-view { transition: transform 700ms cubic-bezier(0.3, 0, 0.1, 1); }
+.map polygon { fill: var(--surface); stroke: color-mix(in srgb, var(--muted) 45%, transparent); stroke-width: 1.5; vector-effect: non-scaling-stroke; transition: fill 300ms; }
+.map .map-furniture polygon, .map .map-compartment polygon { fill: color-mix(in srgb, var(--cobalt) 22%, var(--background)); }
+.map a.lit polygon { fill: var(--attention); }
+.map a:focus-visible { outline: none; }
+.map a:focus-visible polygon { stroke: var(--attention); stroke-width: 4; }
+.map-wall { fill: none; stroke: var(--text); stroke-width: 4; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+.map-door { fill: none; stroke: var(--background); stroke-width: 5; vector-effect: non-scaling-stroke; }
+.map-label { fill: var(--text); font-weight: 600; pointer-events: none; }
+.map-label.lit { fill: var(--background); }
+@media (prefers-reduced-motion: reduce) { .map-view, .map polygon { transition: none; } }

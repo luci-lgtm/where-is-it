@@ -13,9 +13,10 @@ const shot = async (page: Page, name: string) => {
   if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/${name}.png` });
 };
 
-async function addPlace(page: Page, opener: string, name: string) {
+async function addPlace(page: Page, opener: string, name: string, kind?: string) {
   await button(page, opener).click();
   await sheet(page).getByLabel('Name').fill(name);
+  if (kind) await sheet(page).getByLabel('Kind').selectOption(kind);
   await sheet(page).getByRole('button', { name: 'Save' }).click();
   await expect(sheet(page)).toBeHidden();
 }
@@ -27,7 +28,7 @@ test('add places and an item, find it despite a typo, move it and undo', async (
   await signIn(page);
 
   await addPlace(page, 'Add a floor or cabin', 'Floor 1');
-  await page.getByRole('link', { name: /Floor 1/ }).click();
+  await page.getByRole('link', { name: /Floor 1.*inside/ }).click();
   await addPlace(page, 'Add place inside', 'Kitchen');
   await page.getByRole('link', { name: /Kitchen/ }).click();
   await addPlace(page, 'Add place inside', 'Cupboard');
@@ -157,4 +158,52 @@ test('food about to expire is on the home screen, and notifications can be turne
   for (const file of ['manifest.webmanifest', 'sw.js', 'icons/icon-192.png']) {
     expect((await request.get(`http://localhost:5173/${file}`)).ok()).toBeTruthy();
   }
+});
+
+test('the history says who changed what, can be filtered, and can undo', async ({ page }) => {
+  await signIn(page);
+  await page.goto('/#/history');
+  await page.getByRole('combobox', { name: 'Item' }).selectOption({ label: 'Milk' });
+  await expect(page.getByRole('listitem').filter({ hasText: 'Stapler' })).toHaveCount(0);
+  await expect(page.getByRole('listitem').first()).toContainText('owner@gmail.com');
+  await shot(page, 'history');
+
+  const bought = page.getByRole('button', { name: /^Undo: Bought/ });
+  page.once('dialog', (dialog) => dialog.accept());
+  await bought.click();
+  await expect(bought).toHaveCount(0);
+  await expect(page.getByText(/^Undid: Bought/)).toBeVisible();
+  await shot(page, 'history-undone');
+});
+
+test('the map lights up where an item is', async ({ page }) => {
+  await signIn(page);
+  await page.evaluate(() =>
+    fetch('http://localhost:3000/api/test/import', {
+      method: 'POST',
+      headers: { authorization: `Bearer ${localStorage.getItem('where-is-it.token')}` },
+    }),
+  );
+  await page.goto('/#/settings');
+  await addPlace(page, 'Add a floor or cabin', 'Garden cabin', 'cabin');
+  await page.goto('/#/');
+  await button(page, 'Floor 1').click();
+  const map = page.getByRole('group', { name: 'Map of Floor 1' });
+  await expect(map.getByRole('link', { name: 'Bathroom' })).toBeVisible();
+  await expect(page.getByRole('group', { name: 'Map of Garden cabin' })).toBeVisible();
+  await shot(page, 'map-home');
+  await map.getByRole('link', { name: 'Bathroom' }).click();
+  await expect(page.getByRole('heading', { name: 'Bathroom' })).toBeVisible();
+
+  const lit = page.locator('.map a.lit');
+  await page.getByLabel('Search items').fill('stapler');
+  await page.getByRole('link', { name: /Stapler.*Floor 1, Kitchen, Cupboard/ }).click();
+  await expect(lit).toHaveAttribute('aria-label', 'Cupboard');
+  await page.waitForTimeout(1000); // the zoom
+  await shot(page, 'map-cupboard');
+
+  // A drawer is not drawn, so what it is in lights up.
+  await page.getByRole('link', { name: 'Drawer 1' }).click();
+  await expect(page.getByRole('heading', { name: 'Drawer 1' })).toBeVisible();
+  await expect(lit).toHaveAttribute('aria-label', 'Cupboard');
 });

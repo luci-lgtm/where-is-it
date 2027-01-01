@@ -1,5 +1,6 @@
 // The request format and field types shared by the app, the server and (later) the assistant.
 import { z } from 'zod';
+import type { Plan, Point } from './floor-plan.ts';
 
 export const id = z.number().int().positive();
 export const name = z.string().trim().min(1).max(100);
@@ -20,6 +21,26 @@ export const actionRequest = z.strictObject({
 
 export type ActionRequest = z.infer<typeof actionRequest>;
 export type Source = z.infer<typeof source>;
+
+export interface HistoryEntry {
+  id: number;
+  person_id: number;
+  person_name: string;
+  at: string;
+  source: 'manual' | 'assistant';
+  action: string;
+  summary: string;
+  undoes_id: number | null;
+  undone: boolean;
+}
+
+export interface HistoryPage {
+  changes: HistoryEntry[];
+  /** There are older ones. */
+  more: boolean;
+  /** Everyone who appears in the history. */
+  people: { id: number; name: string }[];
+}
 
 export interface ChangeSummary {
   id: number;
@@ -42,6 +63,10 @@ export interface Place {
   kind: PlaceKind;
   name: string;
   sort_order: number;
+  /** Where it is on its level's map. */
+  shape: Point[] | null;
+  /** The drawing of a level or cabin. */
+  plan: Plan | null;
 }
 
 export interface Product {

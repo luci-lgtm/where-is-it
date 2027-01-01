@@ -59,6 +59,16 @@ export async function run(actions: object[]) {
 
 export const dismissUndo = () => set({ undo: null });
 
+/** Undoes one change from the history. */
+export async function undoChange(id: number) {
+  try {
+    await api(`/api/changes/${id}/undo`, {});
+    set({ undo: null });
+  } finally {
+    await refresh();
+  }
+}
+
 export async function undoLast() {
   const changes = state.undo ?? [];
   set({ undo: null });

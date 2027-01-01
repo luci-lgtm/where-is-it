@@ -9,6 +9,7 @@ import { UndoBar } from './components/UndoBar.tsx';
 import { currentPerson, finishSignIn, hasSession, onSignedOut } from './data/api.ts';
 import { followChanges } from './data/live.ts';
 import { refresh, useStore } from './data/store.ts';
+import { History } from './pages/History.tsx';
 import { Home } from './pages/Home.tsx';
 import { Items } from './pages/Items.tsx';
 import { Place } from './pages/Place.tsx';
@@ -101,14 +102,7 @@ export function App() {
     if (path === 'settings') return <Settings data={data} person={person} onPlace={setPlaceTarget} />;
     if (path === 'items') return <Items data={data} onOpen={setItem} />;
     if (path === 'shopping') return <Shopping data={data} />;
-    if (path === 'history') {
-      return (
-        <section className="card wide">
-          <h2>Not built yet</h2>
-          <p>The history comes in a later step.</p>
-        </section>
-      );
-    }
+    if (path === 'history') return <History data={data} />;
     return <Home data={data} onAddPlace={() => setPlaceTarget({ parentId: null })} />;
   }
 

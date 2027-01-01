@@ -99,6 +99,7 @@ export function undoChange(db: Db, person: Person, changeId: number, now = new D
       const asked = (JSON.parse(change.rows) as RowChange[]).filter((row) => !row.derived);
       for (const row of asked.reverse()) undoRow(db, record, row);
       applyMinimums({ db, person, now, record });
+      if (!db.prepare('SELECT 1 FROM person').get()) throw cannotUndo('nobody would have access');
     } catch (error) {
       if (error instanceof Error && 'code' in error && String(error.code).startsWith('SQLITE_CONSTRAINT')) {
         throw cannotUndo('something else now depends on it');

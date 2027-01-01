@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Snapshot } from '../../../shared/actions.ts';
+import { HouseMap } from '../components/HouseMap.tsx';
 import type { ItemTarget } from '../components/ItemForm.tsx';
 import { ItemText } from '../components/ItemRow.tsx';
 import { MoveSheet } from '../components/MoveSheet.tsx';
@@ -45,6 +46,7 @@ export function Place({ data, placeId, highlight, onOpen, onPlace }: Props) {
           </a>
         ))}
       </nav>
+      <HouseMap places={data.places} level={chain[0]!} placeId={placeId} decorative />
       <div className="toolbar wide">
         <button className="primary" onClick={() => onOpen({ placeId })}>
           Add item here

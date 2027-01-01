@@ -27,6 +27,20 @@ function checkName({ db }: ActionContext, value: string, parentId: number | null
   if (taken) throw new AppError('name_taken', `There is already a place called ${value} there`);
 }
 
+function levelOf(context: ActionContext, placeId: number): number {
+  const { parent_id } = mustGet<Place>(context.record, 'place', placeId);
+  return parent_id === null ? placeId : levelOf(context, parent_id);
+}
+
+/** Shapes are in the coordinates of one level, so they mean nothing on another. */
+function forgetShapes(context: ActionContext, placeId: number) {
+  const { db, record } = context;
+  if (record.get('place', placeId)!.shape !== null) record.update('place', placeId, { shape: null });
+  for (const child of db.prepare('SELECT id FROM place WHERE parent_id = ?').all(placeId)) {
+    forgetShapes(context, (child as { id: number }).id);
+  }
+}
+
 export const placeActions = {
   'place.create': defineAction({
     schema: z.strictObject({ parent_id: id.nullable().default(null), kind: placeKind, name }),
@@ -50,12 +64,14 @@ export const placeActions = {
       const next = { ...place, ...changes };
       checkParent(context, place.kind, next.parent_id, placeId);
       checkName(context, next.name, next.parent_id, placeId);
+      const level = levelOf(context, placeId);
       context.record.update('place', placeId, {
         name: next.name,
         name_key: normalise(next.name),
         parent_id: next.parent_id,
         sort_order: next.sort_order,
       });
+      if (levelOf(context, placeId) !== level) forgetShapes(context, placeId);
       const summary =
         next.name !== place.name ? `Renamed ${place.name} to ${next.name}` : `Moved the place ${place.name}`;
       return { id: placeId, summary };

@@ -23,7 +23,8 @@ export function createLive(db: Db, now: () => Date) {
     }
   }
 
-  const heartbeat = setInterval(() => send(': ping\n\n'), HEARTBEAT_MS);
+  // Also carries the revision, so that an import made outside the server is noticed.
+  const heartbeat = setInterval(() => send(message()), HEARTBEAT_MS);
   heartbeat.unref();
 
   return {

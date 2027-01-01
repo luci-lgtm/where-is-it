@@ -15,6 +15,7 @@ import { createLive } from './live.ts';
 import type { Send } from './notifications/push.ts';
 import { pushRoutes } from './routes/push.ts';
 import { authRoutes } from './routes/auth.ts';
+import { changeRoutes } from './routes/changes.ts';
 import { eventRoutes } from './routes/events.ts';
 import { snapshotRoutes } from './routes/snapshot.ts';
 
@@ -97,6 +98,7 @@ export async function buildApp({ db, config, google, registry = actions, send = 
   pushRoutes(app, { db, publicKey: config.push?.publicKey ?? null });
   eventRoutes(app, { live });
   snapshotRoutes(app, { db, now });
+  changeRoutes(app, { db });
 
   return app;
 }
