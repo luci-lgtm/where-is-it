@@ -93,9 +93,9 @@ Every command runs in Docker. Nothing is installed on the laptop.
 ### Put it on the phone
 
 - [ ] T040 [US1] Add `tailscale` to `compose.yaml`, sharing the network of `server`, hostname `where-is-it`, with saved state, `TS_AUTH_ONCE=true` and the Funnel config in `tailscale/serve.json` mounted as a folder; check it with `tailscale serve status --json`
-- [ ] T041 [P] [US1] Create `.github/workflows/pages.yml` to build and publish `app/`, with `VITE_API_URL` as a repository variable, and a content security policy in `app/index.html`
+- [X] T041 [P] [US1] Create `.github/workflows/pages.yml` to build and publish `app/`, with `VITE_API_URL` as a repository variable, and a content security policy in `app/index.html`
 - [ ] T042 [US1] **Owner**: add both redirect URIs from quickstart.md to the Google app; add `OWNER_EMAIL` and `TS_AUTHKEY` to `.env`; turn on HTTPS and Funnel in Tailscale; then turn off key expiry for the device
-- [ ] T043 [US1] **Owner** approves creating the public repository and the first push; before it, confirm with `git status --ignored` that `.env` and `house-plans/` from `.gitignore` are left out
+- [X] T043 [US1] **Owner** approves creating the public repository and the first push; before it, confirm with `git status --ignored` that `.env` and `house-plans/` from `.gitignore` are left out
 - [ ] T044 [US1] Sign in and find an item from a phone on mobile data, with Tailscale off on the phone; if there is an iPhone, also from the home screen app; record results in `specs/001-household-inventory/quickstart.md`
 
 **Checkpoint**: The app is useful in daily life. Stop here and use it before going on
