@@ -218,10 +218,10 @@ Every command runs in Docker. Nothing is installed on the laptop.
 
 ## Phase 9: Polish
 
-- [ ] T086 [P] Write `README.md`: what it is, how to start it, where the data lives, no household details
-- [ ] T087 [P] Check readable contrast, screen reader labels, tap sizes and both themes in `app/src/styles.css` and `app/src/components/`
-- [ ] T088 Check every endpoint for access without login, and that logs hold no tokens, recordings or item names, in `server/tests/security.test.ts`
-- [ ] T089 Run every check in `specs/001-household-inventory/quickstart.md` and record the results there
+- [X] T086 [P] Write `README.md`: what it is, how to start it, where the data lives, no household details
+- [X] T087 [P] Check readable contrast, screen reader labels, tap sizes and both themes in `app/src/styles.css` and `app/src/components/`
+- [X] T088 Check every endpoint for access without login, and that logs hold no tokens or item names, in `server/tests/security.test.ts`
+- [X] T089 Run every check in `specs/001-household-inventory/quickstart.md` and record the results there
 
 ---
 

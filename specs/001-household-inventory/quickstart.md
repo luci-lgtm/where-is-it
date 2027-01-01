@@ -1,6 +1,6 @@
 # Quickstart: Run and Validate
 
-This describes the finished first version. Nothing here exists until implementation.
+How to start the first version and check that it works.
 
 ## Prerequisites
 
@@ -32,7 +32,7 @@ docker compose run --rm --no-deps -v ./house-plans:/house-plans:ro server node s
 
 ```bash
 docker compose --profile test run --rm --build test             # types, rules and API
-docker compose --profile test run --rm --build e2e              # phone-size main flow
+docker compose --profile test run --rm --build e2e              # phone-size main flow, both themes
 ```
 
 Expected: all pass. Rules covered are in [data-model.md](./data-model.md): quantities never below
@@ -53,3 +53,25 @@ zero, minimums and the shopping list, expiry alerts, undo.
 | 9 | `docker compose stop server` | The app says the laptop is not responding | Edge case |
 | 10 | Open the stapler from search | Its place lights up on the map | Story 5 |
 | 11 | `docker compose exec ollama ollama pull qwen3:4b` | Fails: no internet access | FR-029 |
+
+## Results, 2027-01-01
+
+Automated: 135 server tests and 7 browser tests pass.
+
+| # | Result | How it was checked |
+| --- | --- | --- |
+| 1 | Pass | Server tests with a pretend Google. Not tried with a second real account |
+| 2 | Pass | Browser test |
+| 3 | Pass | Browser test, with "Staplr" and "Stapler" |
+| 4 | Partly | List: browser and server tests. A notification arriving on a real phone is **still to be checked** |
+| 5 | Pass | Browser test with two devices |
+| 6 | Pass | Browser test: ticked off, then undone from the history |
+| 7 | Pass | Real model with a throwaway database. Dictating on a phone is **still to be checked** |
+| 8 | Pass | Model stopped on the real server, which kept answering; server tests cover the rest |
+| 9 | Pass | Server stopped: the public address answers 502, without permission for the app to read it. Browser test for the message |
+| 10 | Pass | Browser test |
+| 11 | Pass | The download fails: no internet access |
+
+Contrast, screen reader labels and tap sizes (at least 48 px) are checked on every screen in both themes
+by `app/tests/readable.spec.ts`. Rooms and furniture on the map are as large as they are drawn; the same
+places are also in lists.

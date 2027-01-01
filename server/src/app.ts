@@ -46,13 +46,19 @@ export interface Dependencies {
   /** The language model, which may be off. */
   model: Model;
   now?: () => Date;
-  log?: boolean;
+  /** Logs to the console, or to the stream given. */
+  log?: boolean | { write(line: string): void };
 }
 
 export async function buildApp({ db, config, google, registry = actions, send = async () => 'failed', model, now = () => new Date(), log }: Dependencies) {
   const app = Fastify({
     // Addresses are logged without their query, which can hold sign-in codes.
-    logger: log ? { serializers: { req: (r) => ({ method: r.method, path: r.url.split('?')[0] }) } } : false,
+    logger: log
+      ? {
+          serializers: { req: (r) => ({ method: r.method, path: r.url.split('?')[0] }) },
+          ...(log !== true && { stream: log }),
+        }
+      : false,
   });
   ensureOwner(db, config.ownerEmail);
 
@@ -87,7 +93,8 @@ export async function buildApp({ db, config, google, registry = actions, send = 
     }
     const status = 'statusCode' in error ? (error.statusCode ?? 500) : 500;
     if (status < 500) return send(status, 'invalid_input', error.message);
-    request.log.error(error);
+    // Only these: errors from libraries can carry the request, with its secrets, in other fields.
+    request.log.error({ type: error.name, stack: error.stack }, 'unexpected error');
     return send(500, 'internal', 'Something went wrong on the laptop');
   });
 

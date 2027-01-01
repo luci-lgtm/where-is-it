@@ -1,5 +1,5 @@
 import type { Registry } from '../src/actions/run.ts';
-import { buildApp } from '../src/app.ts';
+import { buildApp, type Dependencies } from '../src/app.ts';
 import type { Google, GoogleIdentity } from '../src/auth/google.ts';
 import type { Ask, Model } from '../src/assistant/model.ts';
 import { AppError } from '../src/errors.ts';
@@ -39,7 +39,7 @@ export function fakeModel(answer?: (question: Ask<any>) => unknown): Model {
   };
 }
 
-export async function setup({ registry, send, model = fakeModel() }: { registry?: Registry; send?: Send; model?: Model } = {}) {
+export async function setup({ registry, send, model = fakeModel(), log }: { registry?: Registry; send?: Send; model?: Model; log?: Dependencies['log'] } = {}) {
   const db = openDatabase(':memory:');
   const clock = { now: new Date('2027-01-01T10:00:00Z') };
   const state = { identity: owner, redirectUri: '' };
@@ -53,7 +53,7 @@ export async function setup({ registry, send, model = fakeModel() }: { registry?
       return google.identity;
     },
   };
-  const app = await buildApp({ db, config, google, registry, send, model, now: () => clock.now });
+  const app = await buildApp({ db, config, google, registry, send, model, log, now: () => clock.now });
 
   const verifier = 'v'.repeat(43);
 

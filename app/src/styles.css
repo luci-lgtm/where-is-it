@@ -2,7 +2,7 @@
   color-scheme: light dark;
   --cobalt: light-dark(#1f4ba5, #8fb0ff);
   --on-cobalt: light-dark(#ffffff, #0b1733);
-  --attention: light-dark(#c2560b, #ffa45c);
+  --attention: light-dark(#b04c06, #ffa45c);
   --deleting: light-dark(#b3261e, #ff9b93);
   --background: light-dark(#ffffff, #10131a);
   --surface: light-dark(#f2f5fb, #1a1f2b);
@@ -128,6 +128,7 @@ input, select, textarea {
   background: var(--background);
   color: var(--text);
 }
+::placeholder { color: var(--muted); opacity: 1; }
 textarea { padding: 0.7rem 0.85rem; resize: vertical; }
 input[type='checkbox'] { width: 24px; height: 24px; min-height: 0; accent-color: var(--cobalt); flex: none; }
 form { display: grid; gap: 0.75rem; }
@@ -174,7 +175,7 @@ li.found .row { outline: 3px solid var(--attention); }
 .chips button[aria-pressed='true'] { background: var(--cobalt); color: var(--on-cobalt); }
 
 .path { display: flex; flex-wrap: wrap; align-items: center; color: var(--muted); }
-.path a { color: var(--cobalt); min-height: 40px; display: inline-flex; align-items: center; text-decoration: none; }
+.path a { color: var(--cobalt); min-height: 48px; display: inline-flex; align-items: center; text-decoration: none; }
 .path a + a::before { content: '›'; margin: 0 0.5rem; color: var(--muted); }
 .path a[aria-current] { color: var(--text); font-weight: 700; }
 
