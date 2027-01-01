@@ -131,3 +131,30 @@ test('running low fills the shopping list, and everyone sees it', async ({ page,
   expect(errors).toEqual([]);
   await other.context().close();
 });
+
+test('food about to expire is on the home screen, and notifications can be turned on', async ({ page, request }) => {
+  await signIn(page);
+  await page.goto('/#/settings');
+  await expect(button(page, 'Turn on on this device')).toBeEnabled();
+  await shot(page, 'notifications');
+  await addPlace(page, 'Add a floor or cabin', 'Larder');
+
+  await page.goto('/#/items');
+  await button(page, 'Add').click();
+  await sheet(page).getByLabel('Name').fill('Yogurt');
+  await sheet(page).getByLabel('Place').selectOption({ label: 'Larder' });
+  await sheet(page).getByText('More').click();
+  await sheet(page).getByText('Food').click();
+  await sheet(page).getByLabel('Expiry date').fill(new Date().toLocaleDateString('en-CA'));
+  await sheet(page).getByRole('button', { name: 'Save' }).click();
+  await expect(sheet(page)).toBeHidden();
+
+  await page.goto('/#/');
+  await expect(page.getByRole('heading', { name: 'Expires soon' })).toBeVisible();
+  await expect(page.getByRole('link', { name: /^Yogurt/ })).toBeVisible();
+  await shot(page, 'home');
+
+  for (const file of ['manifest.webmanifest', 'sw.js', 'icons/icon-192.png']) {
+    expect((await request.get(`http://localhost:5173/${file}`)).ok()).toBeTruthy();
+  }
+});

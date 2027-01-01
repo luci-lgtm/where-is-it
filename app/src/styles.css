@@ -233,3 +233,5 @@ li.found.with-quantity .row { outline: 3px solid var(--attention); }
 .tick { flex: none; width: 48px; height: 48px; padding: 0; border-radius: 50%; border: 3px solid var(--cobalt); background: transparent; }
 .tick:active { background: var(--cobalt); }
 .bought { color: var(--muted); }
+
+.expired .row { outline: 3px solid var(--attention); }

@@ -1,7 +1,9 @@
 import { useState, type FormEvent } from 'react';
 import type { Person, Snapshot } from '../../../shared/actions.ts';
+import { Notifications } from '../components/Notifications.tsx';
 import type { PlaceTarget } from '../components/PlaceForm.tsx';
 import { signOut } from '../data/api.ts';
+import { turnOff } from '../data/notifications.ts';
 import { run } from '../data/store.ts';
 
 export function Settings({ data, person, onPlace }: { data: Snapshot; person: Person; onPlace: (t: PlaceTarget) => void }) {
@@ -44,6 +46,7 @@ export function Settings({ data, person, onPlace }: { data: Snapshot; person: Pe
         </ul>
         <button onClick={() => onPlace({ parentId: null })}>Add a floor or cabin</button>
       </section>
+      <Notifications />
       <section className="card">
         <h2>Who has access</h2>
         <ul className="list">
@@ -70,7 +73,7 @@ export function Settings({ data, person, onPlace }: { data: Snapshot; person: Pe
           </p>
         )}
       </section>
-      <button className="wide" onClick={() => void signOut()}>
+      <button className="wide" onClick={() => void turnOff().finally(signOut)}>
         Sign out
       </button>
     </>

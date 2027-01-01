@@ -1,8 +1,8 @@
 import { setup } from './helpers.ts';
 
 /** A signed-in owner who can run the real actions. */
-export async function inventory() {
-  const context = await setup();
+export async function inventory(options: Parameters<typeof setup>[0] = {}) {
+  const context = await setup(options);
   const headers = context.authorised();
   const send = (...actions: object[]) =>
     context.app.inject({ method: 'POST', url: '/api/actions', headers, payload: { source: 'manual', actions } });

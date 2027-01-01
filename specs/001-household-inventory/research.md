@@ -102,8 +102,8 @@ with GPU access configured.
 
 ## Notifications: Web Push
 
-- **Decision**: The `web-push` library, an hourly expiry check and a record of what was sent.
-- **Rationale**: Works on Android and iPhone without a store. Hourly checks catch up after sleep,
+- **Decision**: The `web-push` library, an expiry check every 15 minutes and a record of what was sent.
+- **Rationale**: Works on Android and iPhone without a store. Frequent checks catch up after sleep,
   and the record prevents repeats.
 - **Details**: On iPhone the app must be
   [on the home screen and ask after a tap](https://webkit.org/blog/13878/web-push-for-web-apps-on-ios-and-ipados/).

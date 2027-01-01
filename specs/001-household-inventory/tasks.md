@@ -136,18 +136,18 @@ Every command runs in Docker. Nothing is installed on the laptop.
 
 ### Tests for User Story 3
 
-- [ ] T055 [P] [US3] Test expiry rules in `server/tests/expiry.test.ts`: 4, 3, 1, 0 and -1 days, nothing before 09:00, no repeats, catching up after sleep, clock changes in Europe/Bucharest
+- [X] T055 [P] [US3] Test expiry rules in `server/tests/expiry.test.ts`: 4, 3, 1, 0 and -1 days, nothing before 09:00, no repeats, catching up after sleep, clock changes in Europe/Bucharest
 
 ### Implementation for User Story 3
 
-- [ ] T056 [US3] Write `server/migrations/004_notifications.sql` for push_subscription and sent_notification, with data-model.md `push_subscription.endpoint` and `sent_notification.kind`
-- [ ] T057 [P] [US3] Implement the expiry rules as pure functions in `server/src/rules/expiry.ts`, with data-model.md `stock_entry.expires_on` and `sent_notification.kind`
-- [ ] T058 [US3] Implement sending and removing dead subscriptions in `server/src/notifications/push.ts`, and the `/api/push` endpoints in `server/src/routes/push.ts`; only accept addresses of known push services, so the server cannot be made to call other addresses
-- [ ] T059 [US3] Run the hourly expiry check in `server/src/notifications/expiry-check.ts` and send a message when the minimum rules add a product to the list
-- [ ] T060 [P] [US3] Create `app/public/manifest.webmanifest`, original icons in `app/public/icons/`, and a service worker in `app/public/sw.js` that shows notifications and opens the right page
-- [ ] T061 [US3] Add the notifications switch for this device to `app/src/pages/Settings.tsx`, asking only after a tap and explaining the iPhone home screen step
-- [ ] T062 [US3] Add "Expires soon" to `app/src/pages/Home.tsx`
-- [ ] T063 [US3] Add a command that creates notification keys in `server/src/create-push-keys.ts`, and describe it in `.env.example`
+- [X] T056 [US3] Write `server/migrations/004_notifications.sql` for push_subscription and sent_notification, with data-model.md `push_subscription.endpoint` and `sent_notification.kind`
+- [X] T057 [P] [US3] Implement the expiry rules as pure functions in `server/src/rules/expiry.ts`, with data-model.md `stock_entry.expires_on` and `sent_notification.kind`
+- [X] T058 [US3] Implement sending and removing dead subscriptions in `server/src/notifications/push.ts`, and the `/api/push` endpoints in `server/src/routes/push.ts`; only accept addresses of known push services, so the server cannot be made to call other addresses
+- [X] T059 [US3] Run the expiry check (every 15 minutes) in `server/src/notifications/expiry-check.ts` and send a message when the minimum rules add a product to the list
+- [X] T060 [P] [US3] Create `app/public/manifest.webmanifest`, original icons in `app/public/icons/`, and a service worker in `app/public/sw.js` that shows notifications and opens the right page
+- [X] T061 [US3] Add the notifications switch for this device to `app/src/pages/Settings.tsx`, asking only after a tap and explaining the iPhone home screen step
+- [X] T062 [US3] Add "Expires soon" to `app/src/pages/Home.tsx`
+- [X] T063 [US3] Add a command that creates notification keys in `server/src/create-push-keys.ts`, and describe it in `.env.example`
 
 **Checkpoint**: A real phone receives both kinds of notification
 

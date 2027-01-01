@@ -12,6 +12,8 @@ import type { Db } from './db.ts';
 import { AppError } from './errors.ts';
 import { actionRoutes } from './routes/actions.ts';
 import { createLive } from './live.ts';
+import type { Send } from './notifications/push.ts';
+import { pushRoutes } from './routes/push.ts';
 import { authRoutes } from './routes/auth.ts';
 import { eventRoutes } from './routes/events.ts';
 import { snapshotRoutes } from './routes/snapshot.ts';
@@ -36,11 +38,13 @@ export interface Dependencies {
   config: Config;
   google: Google;
   registry?: Registry;
+  /** How notifications leave the laptop; none are sent without it. */
+  send?: Send;
   now?: () => Date;
   log?: boolean;
 }
 
-export async function buildApp({ db, config, google, registry = actions, now = () => new Date(), log }: Dependencies) {
+export async function buildApp({ db, config, google, registry = actions, send = async () => 'failed', now = () => new Date(), log }: Dependencies) {
   const app = Fastify({
     // Addresses are logged without their query, which can hold sign-in codes.
     logger: log ? { serializers: { req: (r) => ({ method: r.method, path: r.url.split('?')[0] }) } } : false,
@@ -89,7 +93,8 @@ export async function buildApp({ db, config, google, registry = actions, now = (
   app.get('/api/health', () => ({ ok: true }));
   authRoutes(app, { db, config, google, now });
   const live = createLive(db, now);
-  actionRoutes(app, { db, registry, now, live });
+  actionRoutes(app, { db, registry, now, live, send });
+  pushRoutes(app, { db, publicKey: config.push?.publicKey ?? null });
   eventRoutes(app, { live });
   snapshotRoutes(app, { db, now });
 

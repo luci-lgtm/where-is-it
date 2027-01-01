@@ -5,12 +5,21 @@ export interface Site {
   publicUrl: string;
 }
 
+export interface PushKeys {
+  publicKey: string;
+  privateKey: string;
+  /** Who the push services can contact about these messages: a web or mail address. */
+  subject: string;
+}
+
 export interface Config {
   googleClientId: string;
   googleClientSecret: string;
   ownerEmail: string;
   site: Site;
   devSite?: Site;
+  /** Notifications are off until these are set. */
+  push?: PushKeys;
   dbPath: string;
   port: number;
 }
@@ -40,6 +49,15 @@ export function readConfig(env: Record<string, string | undefined> = process.env
     devSite: env.DEV_APP_URL?.trim()
       ? { appUrl: url('DEV_APP_URL', env.DEV_APP_URL.trim()), publicUrl: `http://localhost:${port}` }
       : undefined,
+    push:
+      env.VAPID_PUBLIC_KEY?.trim() && env.VAPID_PRIVATE_KEY?.trim()
+        ? {
+            publicKey: env.VAPID_PUBLIC_KEY.trim(),
+            privateKey: env.VAPID_PRIVATE_KEY.trim(),
+            // The app's own address, so that no personal one is sent out.
+            subject: env.VAPID_SUBJECT?.trim() || get('APP_URL'),
+          }
+        : undefined,
     dbPath: env.DB_PATH || 'where-is-it.db',
     port,
   };

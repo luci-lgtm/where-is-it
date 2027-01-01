@@ -3,6 +3,7 @@ import { buildApp } from '../src/app.ts';
 import type { Google, GoogleIdentity } from '../src/auth/google.ts';
 import { createSession, sha256 } from '../src/auth/session.ts';
 import type { Config } from '../src/config.ts';
+import type { Send } from '../src/notifications/push.ts';
 import { openDatabase } from '../src/db.ts';
 
 export const config: Config = {
@@ -17,7 +18,7 @@ export const config: Config = {
 
 export const owner: GoogleIdentity = { sub: 'sub-owner', email: 'owner@gmail.com', emailVerified: true };
 
-export async function setup(registry?: Registry) {
+export async function setup({ registry, send }: { registry?: Registry; send?: Send } = {}) {
   const db = openDatabase(':memory:');
   const clock = { now: new Date('2027-01-01T10:00:00Z') };
   const state = { identity: owner, redirectUri: '' };
@@ -31,7 +32,7 @@ export async function setup(registry?: Registry) {
       return google.identity;
     },
   };
-  const app = await buildApp({ db, config, google, registry, now: () => clock.now });
+  const app = await buildApp({ db, config, google, registry, send, now: () => clock.now });
 
   const verifier = 'v'.repeat(43);
 

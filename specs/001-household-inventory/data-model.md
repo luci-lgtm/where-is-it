@@ -111,7 +111,8 @@ gone. This is a device preference, so it is not in the history.
 
 ## sent_notification
 
-Unique on stock entry, expiry date and `kind` (`soon` or `expired`). Prevents repeats.
+Unique on stock entry, expiry date and `kind` (`soon` or `expired`). Prevents repeats. Written only
+when at least one device received the message; otherwise the next check tries again.
 
 - `soon`: 1 to 3 days left.
 - `expired`: on the day of expiry or later.

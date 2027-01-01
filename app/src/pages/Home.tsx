@@ -1,4 +1,5 @@
 import type { Snapshot } from '../../../shared/actions.ts';
+import { ExpiresSoon } from '../components/ExpiresSoon.tsx';
 import { placeChain } from '../data/store.ts';
 
 export function Home({ data, onAddPlace }: { data: Snapshot; onAddPlace: () => void }) {
@@ -19,6 +20,7 @@ export function Home({ data, onAddPlace }: { data: Snapshot; onAddPlace: () => v
   }
   return (
     <>
+      <ExpiresSoon data={data} />
       {levels.map((level) => (
         <a key={level.id} className="card level" href={`#/place/${level.id}`}>
           <h2>{level.name}</h2>

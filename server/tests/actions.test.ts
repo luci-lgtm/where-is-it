@@ -43,7 +43,7 @@ const registry: Registry = {
 };
 
 async function start() {
-  const context = await setup(registry);
+  const context = await setup({ registry: registry });
   const headers = context.authorised();
   const run = (...actions: object[]) =>
     context.app.inject({ method: 'POST', url: '/api/actions', headers, payload: { source: 'manual', actions } });
