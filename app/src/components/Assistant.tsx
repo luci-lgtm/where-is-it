@@ -16,10 +16,12 @@ export const ASSISTANT_MS = 90_000;
 const TITLES: Record<ProposalKind, string> = {
   add: 'Put in stock',
   use: 'Use',
+  set: 'Set the quantity',
   move: 'Move',
   set_expiry: 'Set expiry date',
   buy: 'Add to the shopping list',
   bought: 'Bought',
+  delete: 'Delete the item',
 };
 
 /** Write what happened (or dictate it with the keyboard), check what was understood, confirm. */
@@ -93,7 +95,7 @@ export function Assistant({ data, onClose }: { data: Snapshot; onClose: () => vo
             <ProposalCard key={index} data={data} proposal={proposal} onChange={(next) => change(index, next)} />
           ))}
           <button className="primary" disabled={busy || proposals.some((p) => missing(p, data))} onClick={() => void save()}>
-            Save
+            {proposals.some((p) => p.kind === 'delete') ? 'Save and delete' : 'Save'}
           </button>
           <button onClick={onClose}>Cancel</button>
         </div>
@@ -130,7 +132,7 @@ function ProposalCard({ data, proposal, onChange }: { data: Snapshot; proposal: 
   }
 
   return (
-    <fieldset className="card proposal">
+    <fieldset className={`card proposal ${kind === 'delete' ? 'deleting' : ''}`}>
       <legend>{TITLES[kind]}</legend>
       {proposal.note && <p className="notice">{proposal.note}</p>}
 
@@ -178,7 +180,7 @@ function ProposalCard({ data, proposal, onChange }: { data: Snapshot; proposal: 
 
       {needsEntry(kind) && entries.length > 0 && (
         <label>
-          {kind === 'set_expiry' ? 'Which one' : 'From'}
+          {kind === 'set_expiry' || kind === 'set' ? 'Which one' : 'From'}
           <select value={proposal.entry_id ?? ''} onChange={(e) => set({ entry_id: Number(e.target.value) })}>
             {entries.map((entry) => (
               <option key={entry.id} value={entry.id}>
@@ -188,6 +190,17 @@ function ProposalCard({ data, proposal, onChange }: { data: Snapshot; proposal: 
             ))}
           </select>
         </label>
+      )}
+
+      {kind === 'delete' && product && (
+        <>
+          {entries.map((entry) => (
+            <p key={entry.id}>
+              {formatQuantity(entry.quantity, product.unit)} in {placePath(data.places, entry.place_id)}
+            </p>
+          ))}
+          <p>The item, all its stock and its tags are deleted. You can undo this from History.</p>
+        </>
       )}
 
       {needsQuantity(kind) && (

@@ -9,9 +9,10 @@ Schemas live in `shared/actions.ts`. All fields are checked on the server.
 | --- | --- | --- |
 | `product.create` | name, unit, is_food, minimum?, tags, allow_similar? | Yes |
 | `product.update` | id, changed fields | No |
-| `product.delete` | id | No |
+| `product.delete` | id | Yes |
 | `stock.add` | product_id, place_id, quantity, expires_on? | Yes |
 | `stock.adjust` | entry_id, difference | Yes |
+| `stock.set` | entry_id, quantity | Yes |
 | `stock.set_expiry` | entry_id, expires_on or empty | Yes |
 | `stock.move` | entry_ids, place_id | Yes |
 | `stock.remove` | entry_id | No |
@@ -29,7 +30,9 @@ Schemas live in `shared/actions.ts`. All fields are checked on the server.
 Rules:
 
 - Quantities change by a difference, so two people tapping at once both count. A result below zero
-  becomes zero.
+  becomes zero. The exception is `stock.set`, for somebody who counted what is there.
+- The assistant proposes `product.delete` only for an item with exactly the name given; otherwise the
+  person chooses it. Like every action, it can be undone.
 - `stock.adjust` with no entry chosen is not valid. When a product has several entries, the
   assistant proposes the one that expires first and the person can change it.
 - `product.create` fails with `similar_products` and a list when a similar name exists, unless

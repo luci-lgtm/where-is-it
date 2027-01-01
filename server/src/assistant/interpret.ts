@@ -15,7 +15,7 @@ export const understood = z.object({
   changes: z
     .array(
       z.object({
-        what: z.enum(['put', 'used', 'used_up', 'moved', 'expires', 'to_buy', 'bought']),
+        what: z.enum(['put', 'used', 'used_up', 'left', 'moved', 'expires', 'to_buy', 'bought', 'off_list', 'delete']),
         product: z.string(),
         quantity: z.number().optional(),
         unit: unit.optional(),
@@ -30,26 +30,33 @@ export const understood = z.object({
 });
 export type Understood = z.infer<typeof understood>['changes'][number];
 
-const KINDS: Record<Understood['what'], ProposalKind> = {
+/** Taking something off the shopping list is done by hand. It is named so that it is never read as deleting the item. */
+const KINDS: Record<Understood['what'], ProposalKind | null> = {
   put: 'add',
   used: 'use',
   used_up: 'use',
+  left: 'set',
   moved: 'move',
   expires: 'set_expiry',
   to_buy: 'buy',
   bought: 'bought',
+  off_list: null,
+  delete: 'delete',
 };
 
 const instructions = (places: string[]) => `You read short notes about a household's things, in Romanian or English, and list the changes they describe as JSON.
 
 "what" is one of:
 - put: something was put or stored in a place
-- used: some of it was used, eaten or taken
-- used_up: none is left
+- used: some of it was used, eaten or taken out
+- used_up: none is left, or it was thrown away
+- left: somebody counted how much there is now
 - moved: something went from one place in the house to another
 - expires: the note only tells when something expires
 - to_buy: it is missing and must be bought in the future
-- bought: it was already bought, in the past
+- bought: it was already bought, in the past. Bought and then put somewhere is one change, bought with a place
+- off_list: the note asks to take it off the shopping list
+- delete: the note asks to delete the item itself, and does not mention a list
 
 Rules:
 - One change for each product. If the note is a question or describes none of these, the list is empty.
@@ -71,6 +78,11 @@ const EXAMPLES: [string, Understood[]][] = [
   ['The ham in the cellar is good until May 4', [{ what: 'expires', product: 'ham', from_place: 'cellar', expires: { day: 4, month: 5 }, is_food: true }]],
   ['Am mâncat un sfert de kil de șuncă', [{ what: 'used', product: 'șuncă', quantity: 0.25, unit: 'kg', is_food: true }]],
   ['Am pus 5 baterii și o conservă de ton în sertar, conserva e bună până în august 2029', [{ what: 'put', product: 'baterii', quantity: 5, place: 'sertar', is_food: false }, { what: 'put', product: 'conservă de ton', quantity: 1, place: 'sertar', expires: { month: 8, year: 2029 }, is_food: true }]],
+  ['Mai sunt 7 mere în ladă', [{ what: 'left', product: 'mere', quantity: 7, from_place: 'ladă', is_food: true }]],
+  ['I ate one pear, there are 3 left', [{ what: 'used', product: 'pear', quantity: 1, is_food: true }, { what: 'left', product: 'pear', quantity: 3, is_food: true }]],
+  ['Șterge ciocanul', [{ what: 'delete', product: 'ciocan', is_food: false }]],
+  ['Scoate pâinea de pe lista de cumpărături', [{ what: 'off_list', product: 'pâine', is_food: true }]],
+  ['Am luat 3 cartofi din beci', [{ what: 'used', product: 'cartofi', quantity: 3, from_place: 'beci', is_food: true }]],
   ['Unde e scara?', []],
 ];
 
@@ -122,29 +134,45 @@ export function findPlaces(places: Place[], spoken?: string, inside?: string): P
 export function propose(change: Understood, data: Snapshot, today: string): Proposal | null {
   const words = change.product.trim().replace(/\s+/g, ' ').slice(0, 100);
   const name = words.charAt(0).toUpperCase() + words.slice(1);
-  if (!name) return null;
-  const kind = KINDS[change.what];
+  let kind = KINDS[change.what];
+  if (!name || !kind) return null;
   const notes: string[] = [];
 
   const { exact, possible } = match(name, data.products);
   // Something in stock can only be an existing product, so a single candidate is enough.
-  const product = exact[0] ?? (!canCreate(kind) && possible.length === 1 ? possible[0] : undefined);
+  // Deleting takes the exact name; anything else is for the person to choose.
+  const product = exact[0] ?? (!canCreate(kind) && kind !== 'delete' && possible.length === 1 ? possible[0] : undefined);
+  if (kind === 'delete' && !possible.length) notes.push(`There is no item called ${name}.`);
 
-  const where = needsEntry(kind) && kind !== 'move' ? (change.from_place ?? change.place) : change.place;
+  const where = !canCreate(kind) && kind !== 'move' ? (change.from_place ?? change.place) : change.place;
   const places = findPlaces(data.places, where, change.place_inside);
   if (where && !places.length) notes.push(`There is no place called ${where}.`);
 
   let entry;
-  if (needsEntry(kind) && product) {
+  if (!canCreate(kind) && product) {
     const entries = entriesOf(data.stock, product.id);
     const source = kind === 'move' ? findPlaces(data.places, change.from_place) : places;
     const isInside = (placeId: number | null): boolean =>
       placeId !== null &&
       (source.some((p) => p.id === placeId) || isInside(data.places.find((p) => p.id === placeId)?.parent_id ?? null));
-    entry = entries.find((e) => isInside(e.place_id)) ?? entries[0];
-    if (!entry) notes.push(`${product.name} is not in stock.`);
+    const there = entries.find((e) => isInside(e.place_id));
+    if (kind === 'delete') {
+      // Deleted from one place while it is also kept in another: only that stock goes.
+      if (there && entries.some((e) => !isInside(e.place_id))) {
+        kind = 'use';
+        entry = there;
+        notes.push(`${product.name} is also kept elsewhere, so only this stock is removed.`);
+      } else if (source.length && !there) notes.push(`${product.name} is not in ${source[0]!.name}.`);
+    } else if (kind === 'set' && !there && (source.length || !entries.length)) {
+      kind = 'add'; // counted where the app knew of none
+    } else entry = there ?? entries[0];
+    if (!needsEntry(kind) || change.what === 'delete') {
+      // Nothing more to say about the stock.
+    } else if (!entry) notes.push(`${product.name} is not in stock.`);
     else if (entries.length > 1) notes.push('It is in stock more than once. Check which one.');
   }
+
+  if (kind === 'set' && !possible.length) kind = 'add';
 
   const unitUsed = product?.unit ?? change.unit ?? 'piece';
   const said = needsQuantity(kind) && change.quantity && change.quantity > 0 ? change.quantity : null;
@@ -154,7 +182,9 @@ export function propose(change: Understood, data: Snapshot, today: string): Prop
     amount = 1;
   }
   let quantity = Math.min(Math.max(Math.round(amount * 1000), 1), 1_000_000_000);
-  if (change.what === 'used_up' && entry) quantity = entry.quantity;
+  if ((change.what === 'used_up' || change.what === 'delete') && entry) quantity = entry.quantity;
+  // A count without a number says nothing.
+  if (change.what === 'left' && said === null) quantity = 0;
 
   let placeId = places.length === 1 ? places[0]!.id : null;
   // Nothing said about the place: where it was kept last.

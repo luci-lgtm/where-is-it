@@ -106,6 +106,9 @@ or completed by the person.
 - What helped: worked examples, with their fields in the same order as the schema (the model
   cannot go back to a field it has passed), leaving out fields that were not said, and dates
   worked out by the server.
+- After adding exact counts and deleting (8B, same sentences): still 15 of 20 and 9 of 12, and 17 of 18
+  new ones, at about 1.1 to 1.9 s. "Take it off the list" was first read as deleting the item, so it has
+  its own answer, `off_list`, which changes nothing.
 - The model loads when the sheet opens, which hides most of the first wait.
 - One early run, right after both models were first loaded, was about 50 times slower. It did not
   happen again and the cause is not known.

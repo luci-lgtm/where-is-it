@@ -7,22 +7,25 @@ export const DEFAULT_MODEL = 'qwen3:8b';
 /** The only actions that may be saved as coming from the assistant, see contracts/actions.md. */
 export const ASSISTANT_ACTIONS: ReadonlySet<string> = new Set([
   'product.create',
+  'product.delete',
   'stock.add',
   'stock.adjust',
+  'stock.set',
   'stock.set_expiry',
   'stock.move',
   'shopping.add',
   'shopping.tick',
 ]);
 
-export type ProposalKind = 'add' | 'use' | 'move' | 'set_expiry' | 'buy' | 'bought';
+export type ProposalKind = 'add' | 'use' | 'set' | 'move' | 'set_expiry' | 'buy' | 'bought' | 'delete';
 /** These may name a product that does not exist yet. */
 const CREATES: ReadonlySet<ProposalKind> = new Set(['add', 'buy', 'bought']);
 export const canCreate = (kind: ProposalKind) => CREATES.has(kind);
 /** These change something already in stock. */
-export const needsEntry = (kind: ProposalKind) => kind === 'use' || kind === 'move' || kind === 'set_expiry';
+export const needsEntry = (kind: ProposalKind) =>
+  kind === 'use' || kind === 'set' || kind === 'move' || kind === 'set_expiry';
 export const needsPlace = (kind: ProposalKind) => kind === 'add' || kind === 'bought' || kind === 'move';
-export const needsQuantity = (kind: ProposalKind) => kind !== 'move' && kind !== 'set_expiry';
+export const needsQuantity = (kind: ProposalKind) => kind !== 'move' && kind !== 'set_expiry' && kind !== 'delete';
 
 export interface Proposal {
   kind: ProposalKind;
@@ -78,6 +81,9 @@ export function missing(proposal: Proposal, data: Pick<Snapshot, 'products' | 's
   return null;
 }
 
+/** A count is what is left after the other changes in the same note; deleting comes last. */
+const turn = (kind: ProposalKind) => (kind === 'delete' ? 2 : kind === 'set' ? 1 : 0);
+
 /** The actions for everything confirmed, to be sent together. */
 export function proposalActions(proposals: Proposal[], data: Pick<Snapshot, 'shopping'>): object[] {
   const actions: object[] = [];
@@ -96,9 +102,11 @@ export function proposalActions(proposals: Proposal[], data: Pick<Snapshot, 'sho
     return reference;
   }
 
-  for (const proposal of proposals) {
+  for (const proposal of proposals.toSorted((a, b) => turn(a.kind) - turn(b.kind))) {
     const { kind, entry_id, place_id, quantity, expires_on } = proposal;
     if (kind === 'use') actions.push({ type: 'stock.adjust', entry_id, difference: -quantity });
+    else if (kind === 'set') actions.push({ type: 'stock.set', entry_id, quantity });
+    else if (kind === 'delete') actions.push({ type: 'product.delete', id: proposal.product_id });
     else if (kind === 'move') actions.push({ type: 'stock.move', entry_ids: [entry_id], place_id });
     else if (kind === 'set_expiry') actions.push({ type: 'stock.set_expiry', entry_id, expires_on });
     else {

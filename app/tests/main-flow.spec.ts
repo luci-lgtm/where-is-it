@@ -252,6 +252,20 @@ test('AI input shows what it understood and saves only after confirmation', asyn
   await page.goto('/#/shopping');
   await expect(button(page, 'Tick off Tea')).toBeVisible();
 
+  // An exact count, and deleting.
+  await button(page, 'AI input').click();
+  await sheet(page).getByLabel('What happened?').fill('Honey: one pack left. Delete tea');
+  await sheet(page).getByRole('button', { name: 'Continue' }).click();
+  await expect(sheet(page).getByRole('group', { name: 'Set the quantity' }).getByLabel('Quantity')).toHaveValue('1');
+  await expect(sheet(page).getByRole('group', { name: 'Delete the item' })).toContainText('Tea');
+  await shot(page, 'ai-delete');
+  await sheet(page).getByRole('button', { name: 'Save and delete' }).click();
+  await expect(sheet(page)).toBeHidden();
+  await expect(button(page, 'Tick off Tea')).toBeHidden();
+  await page.goto('/#/items');
+  await expect(page.getByRole('button', { name: /^Honey.*1 pack/ })).toBeVisible();
+  await page.goto('/#/shopping');
+
   // Suggested tags are saved only when tapped.
   await button(page, 'Add').click();
   await sheet(page).getByLabel('Name').fill('Olive oil');

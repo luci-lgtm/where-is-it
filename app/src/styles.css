@@ -3,6 +3,7 @@
   --cobalt: light-dark(#1f4ba5, #8fb0ff);
   --on-cobalt: light-dark(#ffffff, #0b1733);
   --attention: light-dark(#c2560b, #ffa45c);
+  --deleting: light-dark(#b3261e, #ff9b93);
   --background: light-dark(#ffffff, #10131a);
   --surface: light-dark(#f2f5fb, #1a1f2b);
   --text: light-dark(#141a26, #eef1f8);
@@ -265,5 +266,7 @@ li.found.with-quantity .row { outline: 3px solid var(--attention); }
 .proposal { border: 0; margin: 0; min-width: 0; display: grid; gap: 0.75rem; }
 .proposal legend { float: left; padding: 0; font-weight: 700; color: var(--cobalt); }
 .proposal p { margin: 0; }
+.proposal.deleting { border: 2px solid var(--deleting); }
+.proposal.deleting legend { color: var(--deleting); }
 .chosen { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; font-size: 1.15rem; }
 .amount { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; align-items: end; }

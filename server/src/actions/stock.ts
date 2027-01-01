@@ -54,6 +54,16 @@ export function addStock(
   return { id: entryId!, product, place };
 }
 
+function setQuantity(context: ActionContext, entryId: number, count: (now: number) => number) {
+  const entry = entryOf(context, entryId);
+  const product = productOf(context, entry.product_id);
+  const next = count(entry.quantity);
+  if (next === 0) context.record.delete('stock_entry', entry.id);
+  else context.record.update('stock_entry', entry.id, { quantity: next });
+  const [from, to] = [entry.quantity, next].map((q) => formatQuantity(q, product.unit));
+  return { id: entry.id, summary: `${product.name}: ${from} → ${to} in ${placeOf(context, entry.place_id).name}` };
+}
+
 export const stockActions = {
   'stock.add': defineAction({
     schema: z.strictObject({
@@ -71,15 +81,13 @@ export const stockActions = {
 
   'stock.adjust': defineAction({
     schema: z.strictObject({ entry_id: id, difference: z.number().int().min(-1_000_000_000).max(1_000_000_000) }),
-    apply(context, input) {
-      const entry = entryOf(context, input.entry_id);
-      const product = productOf(context, entry.product_id);
-      const next = adjusted(entry.quantity, input.difference);
-      if (next === 0) context.record.delete('stock_entry', entry.id);
-      else context.record.update('stock_entry', entry.id, { quantity: next });
-      const [from, to] = [entry.quantity, next].map((q) => formatQuantity(q, product.unit));
-      return { id: entry.id, summary: `${product.name}: ${from} → ${to} in ${placeOf(context, entry.place_id).name}` };
-    },
+    apply: (context, input) => setQuantity(context, input.entry_id, (now) => adjusted(now, input.difference)),
+  }),
+
+  /** Somebody counted what is there. */
+  'stock.set': defineAction({
+    schema: z.strictObject({ entry_id: id, quantity: quantity.min(1) }),
+    apply: (context, input) => setQuantity(context, input.entry_id, () => input.quantity),
   }),
 
   'stock.set_expiry': defineAction({

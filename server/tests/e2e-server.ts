@@ -26,10 +26,15 @@ const app = await buildApp({
     text === 'Olive oil'
       ? { tags: ['cooking'] }
       : {
-          changes: [
-            { what: 'put', product: 'Honey', quantity: 2, unit: 'pack', place: 'Shed', expires: { day: 10 }, is_food: true },
-            { what: 'to_buy', product: 'Tea', is_food: true },
-          ],
+          changes: text.startsWith('Honey')
+            ? [
+                { what: 'left', product: 'Honey', quantity: 1, is_food: true },
+                { what: 'delete', product: 'Tea', is_food: true },
+              ]
+            : [
+                { what: 'put', product: 'Honey', quantity: 2, unit: 'pack', place: 'Shed', expires: { day: 10 }, is_food: true },
+                { what: 'to_buy', product: 'Tea', is_food: true },
+              ],
         },
   ),
 });

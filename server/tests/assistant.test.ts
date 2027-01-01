@@ -91,6 +91,72 @@ describe('instructions', () => {
     expect(home.all('stock_entry')).toMatchObject([{ place_id: home.places.cupboard }, { quantity: 1500 }]);
   });
 
+  it('sets what was counted, whatever else the note says', async () => {
+    const home = await understanding(
+      { what: 'left', product: 'milk', quantity: 500, unit: 'ml' },
+      { what: 'used', product: 'milk', quantity: 1 },
+    );
+    await home.milk(home.places.kitchen);
+    const proposals = await home.interpret();
+    expect(proposals[0]).toMatchObject({ kind: 'set', entry_id: home.all('stock_entry')[0].id, quantity: 500 });
+    const saved = await home.confirm(proposals);
+    expect(saved.statusCode).toBe(200);
+    expect(home.all('stock_entry')).toMatchObject([{ quantity: 500 }]);
+    await home.undo(saved.json().changes.at(-1).id);
+    expect(home.all('stock_entry')).toMatchObject([{ quantity: 1000 }]);
+  });
+
+  it('adds what was counted where there was none, and wants a number', async () => {
+    const home = await understanding(
+      { what: 'left', product: 'milk', quantity: 3, from_place: 'cabin' },
+      { what: 'left', product: 'Salt', quantity: 2, from_place: 'Kitchen' },
+      { what: 'left', product: 'milk' },
+    );
+    await home.milk(home.places.kitchen);
+    const [milk, salt, unsaid] = await home.interpret();
+    expect(milk).toMatchObject({ kind: 'add', place_id: home.places.cabin, quantity: 3000, entry_id: null });
+    expect(salt).toMatchObject({ kind: 'add', product_id: null, place_id: home.places.kitchen, quantity: 2000 });
+    expect(missing(unsaid!, await home.snapshot())).toBe('Write a quantity');
+  });
+
+  it('deletes only the item named exactly, and can undo it', async () => {
+    const home = await understanding(
+      { what: 'delete', product: 'milk' },
+      { what: 'delete', product: 'Milc' },
+      { what: 'delete', product: 'Piano' },
+    );
+    await home.milk(home.places.kitchen);
+    const [exact, similar, unknown] = await home.interpret();
+    expect(exact).toMatchObject({ kind: 'delete', product_id: home.id('product', 'Milk') });
+    expect(similar).toMatchObject({ product_id: null, product_choices: [exact!.product_id] });
+    expect(missing(similar!, await home.snapshot())).toBe('Choose the item');
+    expect(unknown).toMatchObject({ product_id: null, note: 'There is no item called Piano.' });
+    const saved = await home.confirm([exact!]);
+    expect(saved.statusCode).toBe(200);
+    expect(home.all('product')).toEqual([]);
+    await home.undo(saved.json().changes[0].id);
+    expect(home.all('product')).toHaveLength(1);
+    expect(home.all('stock_entry')).toMatchObject([{ quantity: 2000 }]);
+  });
+
+  it('removes only the stock of the place named when there is more elsewhere', async () => {
+    const home = await understanding({ what: 'delete', product: 'milk', from_place: 'cabin' });
+    await home.milk(home.places.cabin);
+    expect((await home.interpret())[0]).toMatchObject({ kind: 'delete' });
+    await home.milk(home.places.kitchen);
+    const proposals = await home.interpret();
+    expect(proposals[0]).toMatchObject({ kind: 'use', quantity: 2000, note: expect.stringContaining('also kept elsewhere') });
+    expect((await home.confirm(proposals)).statusCode).toBe(200);
+    expect(home.all('product')).toHaveLength(1);
+    expect(home.all('stock_entry')).toMatchObject([{ place_id: home.places.kitchen }]);
+  });
+
+  it('never reads taking something off the list as deleting it', async () => {
+    const home = await understanding({ what: 'off_list', product: 'milk' });
+    await home.milk(home.places.kitchen);
+    expect(await home.interpret()).toEqual([]);
+  });
+
   it('ticks off what was bought when it is on the shopping list', async () => {
     const home = await understanding({ what: 'bought', product: 'milk', quantity: 3 });
     await home.milk(home.places.kitchen);
@@ -102,13 +168,12 @@ describe('instructions', () => {
 
   it('cannot run actions that are not its own', async () => {
     const home = await understanding();
-    await home.milk(home.places.kitchen);
     const response = await home.app.inject({
       method: 'POST', url: '/api/actions', headers: home.headers,
-      payload: { source: 'assistant', actions: [{ type: 'product.delete', id: home.id('product', 'Milk') }] },
+      payload: { source: 'assistant', actions: [{ type: 'place.delete', id: home.places.cabin }] },
     });
     expect(response.statusCode).toBe(400);
-    expect(home.all('product')).toHaveLength(1);
+    expect(home.id('place', 'Cabin')).toBe(home.places.cabin);
   });
 });
 
