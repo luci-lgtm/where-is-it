@@ -1,7 +1,13 @@
-import { expect, test, type Page } from '@playwright/test';
+import { devices, expect, test, type Page } from '@playwright/test';
 
 const sheet = (page: Page) => page.getByRole('dialog');
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
+async function signIn(page: Page) {
+  await page.goto('http://localhost:5173/');
+  await button(page, 'Sign in with Google').click();
+  await expect(page.getByRole('link', { name: /Settings/ })).toBeVisible();
+}
+
 /** Screenshots are kept only when a folder for them is given. */
 const shot = async (page: Page, name: string) => {
   if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/${name}.png` });
@@ -18,8 +24,7 @@ test('add places and an item, find it despite a typo, move it and undo', async (
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
 
-  await page.goto('/');
-  await button(page, 'Sign in with Google').click();
+  await signIn(page);
 
   await addPlace(page, 'Add a floor or cabin', 'Floor 1');
   await page.getByRole('link', { name: /Floor 1/ }).click();
@@ -58,7 +63,7 @@ test('add places and an item, find it despite a typo, move it and undo', async (
   await shot(page, 'place');
 
   // Edit quantity and expiry date in one go.
-  await page.getByRole('button', { name: /Stapler/ }).click();
+  await page.getByRole('button', { name: /^Stapler/ }).click();
   await sheet(page).getByLabel(/Quantity/).fill('3');
   await sheet(page).getByText('More').click();
   await sheet(page).getByLabel('Expiry date').fill('2027-03-01');
@@ -71,7 +76,7 @@ test('add places and an item, find it despite a typo, move it and undo', async (
   await expect(page.getByRole('heading', { name: 'Empty' })).toBeVisible();
   await shot(page, 'moved');
   await button(page, 'Undo').click();
-  await expect(page.getByRole('button', { name: /Stapler/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: /^Stapler/ })).toBeVisible();
 
   await page.goto('/#/settings');
   await expect(page.getByRole('heading', { name: 'Who has access' })).toBeVisible();
@@ -85,4 +90,44 @@ test('add places and an item, find it despite a typo, move it and undo', async (
   await expect(page.getByLabel('Google address')).toHaveValue('someone@gmail.com');
   await shot(page, 'offline');
   expect(errors).toEqual([]);
+});
+
+test('running low fills the shopping list, and everyone sees it', async ({ page, browser }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  await signIn(page);
+  await page.goto('/#/settings');
+  await addPlace(page, 'Add a floor or cabin', 'Cellar');
+
+  await page.goto('/#/items');
+  await button(page, 'Add').click();
+  await sheet(page).getByLabel('Name').fill('Milk');
+  await sheet(page).getByLabel('Place').selectOption({ label: 'Cellar' });
+  await sheet(page).getByLabel(/^Quantity/).fill('2');
+  await sheet(page).getByText('More').click();
+  await sheet(page).getByLabel('Unit').selectOption('l');
+  await sheet(page).getByLabel(/Minimum to keep/).fill('2');
+  await sheet(page).getByRole('button', { name: 'Save' }).click();
+  await expect(sheet(page)).toBeHidden();
+
+  // A second device, already looking at the shopping list.
+  const other = await (await browser.newContext(devices['Pixel 7'])).newPage();
+  await signIn(other);
+  await other.goto('http://localhost:5173/#/shopping');
+  await expect(other.getByText('Nothing to buy.')).toBeVisible();
+
+  await button(page, 'Use 1 l of Milk').click();
+  await expect(page.getByRole('button', { name: /^Milk.*1 l/ })).toBeVisible();
+  await shot(page, 'items');
+  await expect(other.getByRole('button', { name: /Milk.*1 l · running low/ })).toBeVisible({ timeout: 5000 });
+  await shot(other, 'shopping');
+
+  await button(other, 'Tick off Milk').click();
+  await shot(other, 'tick');
+  await button(other, 'Put it in stock').click();
+  await expect(other.getByRole('heading', { name: 'Ticked off' })).toBeVisible();
+  await shot(other, 'ticked');
+  await expect(page.getByRole('button', { name: /^Milk.*2 l/ })).toBeVisible({ timeout: 5000 });
+  expect(errors).toEqual([]);
+  await other.context().close();
 });

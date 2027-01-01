@@ -11,7 +11,9 @@ import type { Config } from './config.ts';
 import type { Db } from './db.ts';
 import { AppError } from './errors.ts';
 import { actionRoutes } from './routes/actions.ts';
+import { createLive } from './live.ts';
 import { authRoutes } from './routes/auth.ts';
+import { eventRoutes } from './routes/events.ts';
 import { snapshotRoutes } from './routes/snapshot.ts';
 
 declare module 'fastify' {
@@ -86,8 +88,10 @@ export async function buildApp({ db, config, google, registry = actions, now = (
 
   app.get('/api/health', () => ({ ok: true }));
   authRoutes(app, { db, config, google, now });
-  actionRoutes(app, { db, registry, now });
-  snapshotRoutes(app, { db });
+  const live = createLive(db, now);
+  actionRoutes(app, { db, registry, now, live });
+  eventRoutes(app, { live });
+  snapshotRoutes(app, { db, now });
 
   return app;
 }

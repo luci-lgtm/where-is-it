@@ -43,9 +43,10 @@ Response: `{ "changes": [ { "id", "summary" } ] }`. The app offers undo with the
 
 ## Live stream
 
-`text/event-stream`. Each event has the change id and the new state of the affected rows. If the
-received id is not the next one, the app reloads the snapshot. A comment is sent every 20 seconds;
-after 45 seconds without any, the app shows that the laptop is not responding.
+`text/event-stream`. Each event is `data: {"revision": n}`, the id of the latest change: one on
+connecting and one after every change or undo. If the app's revision differs, it reloads the
+snapshot. A comment is sent every 20 seconds; after 45 seconds without any, the app shows that the
+laptop is not responding. Streams of people who lose access are closed.
 
 ## Assistant
 

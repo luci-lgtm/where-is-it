@@ -28,11 +28,22 @@ const isUnreachable = (error: unknown) => error instanceof ApiError && error.cod
 
 export async function refresh() {
   try {
-    set({ data: await api<Snapshot>('/api/snapshot'), unreachable: false });
+    const data = await api<Snapshot>('/api/snapshot');
+    // A slower, older answer must not replace a newer one.
+    const stale = state.data !== null && data.revision < state.data.revision;
+    set({ data: stale ? state.data : data, unreachable: false });
   } catch (error) {
     if (isUnreachable(error)) set({ unreachable: true });
   }
 }
+
+/** Called by the live stream: reloads only if something changed. */
+export async function sync(revision: number) {
+  if (state.data?.revision === revision) set({ unreachable: false });
+  else await refresh();
+}
+
+export const lostLaptop = () => set({ unreachable: true });
 
 /** Saves actions. Throws when nothing was saved, so that a form never looks successful. */
 export async function run(actions: object[]) {

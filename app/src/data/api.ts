@@ -49,6 +49,18 @@ export async function api<T>(path: string, body?: unknown, method = body === und
   throw new ApiError(data?.error?.code ?? 'unreachable', data?.error?.message ?? 'The laptop is not responding', data?.error?.details);
 }
 
+/** The server's live stream. Read with fetch, which can send the session. */
+export async function openStream(signal: AbortSignal) {
+  const response = await fetch(`${API}/api/events`, {
+    headers: { authorization: `Bearer ${localStorage.getItem(TOKEN)}` },
+    signal,
+  });
+  // A refused session signs us out, through the usual path.
+  if (response.status === 401) await api('/api/me');
+  if (!response.ok || !response.body) throw new ApiError('unreachable', 'The laptop is not responding');
+  return response.body;
+}
+
 const base64Url = (bytes: Uint8Array) =>
   btoa(String.fromCharCode(...bytes)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 

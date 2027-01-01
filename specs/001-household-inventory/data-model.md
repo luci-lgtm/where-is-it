@@ -76,8 +76,9 @@ Tag names are unique, ignoring case and diacritics. A product has any number of 
 States:
 
 - **Created automatically** when a change moves the product's total from at or above the minimum to
-  below it, or when a minimum is set above the current total. Quantity is the minimum minus the
-  total. An existing open entry is kept and not duplicated.
+  below it, when a minimum is set above the current total, or when a ticked purchase still leaves
+  the product short. Quantity is the minimum minus the total. An existing open entry is not
+  duplicated; if it is automatic, its quantity follows what is missing.
 - **Removed automatically** when the total is back at the minimum, if origin is `automatic`.
 - **Editing** an automatic entry's quantity makes it `manual`.
 - **Ticked** with bought quantity, place and optional expiry date; stock increases by that amount.
@@ -98,7 +99,8 @@ States:
 Written in the same transaction as the change itself and never edited. Changes to people, settings
 and floor plans are recorded too. An import is recorded under the owner.
 
-**Undo** restores the "before" rows, as a new change. Quantities are restored by the difference, so
+**Undo** restores the "before" rows, as a new change. Rows written by the minimum rule are marked
+`derived`: undo does not restore them but applies the rule again. Quantities are restored by the difference, so
 someone else's later change is kept. If a row can no longer be restored, undo is refused with a
 reason.
 

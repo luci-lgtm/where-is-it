@@ -3,7 +3,9 @@ import type { Product, Snapshot } from '../../../shared/actions.ts';
 import type { Db } from '../db.ts';
 
 /** Everything the app shows. Columns are listed so that nothing private slips out. */
-export function readSnapshot(db: Db): Snapshot {
+const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
+
+export function readSnapshot(db: Db, now = new Date()): Snapshot {
   const all = <T>(sql: string) => db.prepare(sql).all() as T[];
   return db.transaction(() => {
     const tagsOf = Map.groupBy(
@@ -23,10 +25,16 @@ export function readSnapshot(db: Db): Snapshot {
         'SELECT id, product_id, place_id, quantity, expires_on FROM stock_entry ORDER BY id',
       ),
       tags: all<Snapshot['tags'][number]>('SELECT id, name FROM tag ORDER BY name_key'),
+      shopping: db
+        .prepare(
+          `SELECT id, product_id, quantity, origin, ticked_at FROM shopping_entry
+           WHERE ticked_at IS NULL OR ticked_at >= ? ORDER BY ticked_at DESC, id`,
+        )
+        .all(new Date(now.getTime() - WEEK_MS).toISOString()) as Snapshot['shopping'],
     };
   })();
 }
 
-export function snapshotRoutes(app: FastifyInstance, { db }: { db: Db }) {
-  app.get('/api/snapshot', () => readSnapshot(db));
+export function snapshotRoutes(app: FastifyInstance, { db, now }: { db: Db; now: () => Date }) {
+  app.get('/api/snapshot', () => readSnapshot(db, now()));
 }

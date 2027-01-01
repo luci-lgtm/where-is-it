@@ -35,6 +35,25 @@ function relocate(context: ActionContext, entry: StockEntry, placeId: number, ex
   return entry.id;
 }
 
+/** Adds to the entry for this place and date, or starts one. */
+export function addStock(
+  context: ActionContext,
+  input: { product_id: number; place_id: number; quantity: number; expires_on: string | null },
+) {
+  const product = productOf(context, input.product_id);
+  const place = placeOf(context, input.place_id);
+  const existing = matching(context, product.id, place.id, input.expires_on);
+  let entryId = existing?.id;
+  if (existing) {
+    context.record.update('stock_entry', existing.id, { quantity: existing.quantity + input.quantity });
+  } else {
+    const { product_id, place_id, quantity: amount, expires_on } = input;
+    entryId = context.record.insert('stock_entry', { product_id, place_id, quantity: amount, expires_on });
+  }
+  rememberPlace(context, product.id, place.id);
+  return { id: entryId!, product, place };
+}
+
 export const stockActions = {
   'stock.add': defineAction({
     schema: z.strictObject({
@@ -44,18 +63,9 @@ export const stockActions = {
       expires_on: expiresOn.default(null),
     }),
     apply(context, input) {
-      const product = productOf(context, input.product_id);
-      const place = placeOf(context, input.place_id);
-      const existing = matching(context, product.id, place.id, input.expires_on);
-      let entryId = existing?.id;
-      if (existing) {
-        context.record.update('stock_entry', existing.id, { quantity: existing.quantity + input.quantity });
-      } else {
-        entryId = context.record.insert('stock_entry', input);
-      }
-      rememberPlace(context, product.id, place.id);
+      const { id: entryId, product, place } = addStock(context, input);
       const amount = formatQuantity(input.quantity, product.unit);
-      return { id: entryId!, summary: `${product.name}: added ${amount} in ${place.name}` };
+      return { id: entryId, summary: `${product.name}: added ${amount} in ${place.name}` };
     },
   }),
 

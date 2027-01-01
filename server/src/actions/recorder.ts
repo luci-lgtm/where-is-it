@@ -1,7 +1,7 @@
 import type { Db } from '../db.ts';
 
 /** The tables whose rows appear in the history. Every one has an integer `id`. */
-export const TABLES = ['person', 'place', 'product', 'stock_entry', 'tag', 'product_tag'] as const;
+export const TABLES = ['person', 'place', 'product', 'stock_entry', 'tag', 'product_tag', 'shopping_entry'] as const;
 export type Table = (typeof TABLES)[number];
 export type Row = Record<string, string | number | null>;
 
@@ -10,6 +10,8 @@ export interface RowChange {
   id: number;
   before: Row | null;
   after: Row | null;
+  /** Made by a rule, not asked for: undo works these out again instead of restoring them. */
+  derived?: boolean;
 }
 
 function checkTable(table: string): asserts table is Table {
@@ -25,6 +27,21 @@ export class Recorder {
     this.db = db;
   }
 
+  private marking = false;
+
+  derived(write: () => void) {
+    this.marking = true;
+    try {
+      write();
+    } finally {
+      this.marking = false;
+    }
+  }
+
+  private push(change: RowChange) {
+    this.rows.push(this.marking ? { ...change, derived: true } : change);
+  }
+
   get(table: Table, id: number): Row | undefined {
     checkTable(table);
     return this.db.prepare(`SELECT * FROM ${table} WHERE id = ?`).get(id) as Row | undefined;
@@ -37,7 +54,7 @@ export class Recorder {
       .prepare(`INSERT INTO ${table} (${columns.join(', ')}) VALUES (${columns.map((c) => `@${c}`).join(', ')})`)
       .run(values);
     const id = Number(values.id ?? result.lastInsertRowid);
-    this.rows.push({ table, id, before: null, after: this.get(table, id)! });
+    this.push({ table, id, before: null, after: this.get(table, id)! });
     return id;
   }
 
@@ -46,13 +63,13 @@ export class Recorder {
     if (!before) throw new Error(`No ${table} ${id}`);
     const assignments = Object.keys(values).map((c) => `${c} = @${c}`).join(', ');
     this.db.prepare(`UPDATE ${table} SET ${assignments} WHERE id = @id`).run({ ...values, id });
-    this.rows.push({ table, id, before, after: this.get(table, id)! });
+    this.push({ table, id, before, after: this.get(table, id)! });
   }
 
   delete(table: Table, id: number) {
     const before = this.get(table, id);
     if (!before) throw new Error(`No ${table} ${id}`);
     this.db.prepare(`DELETE FROM ${table} WHERE id = ?`).run(id);
-    this.rows.push({ table, id, before, after: null });
+    this.push({ table, id, before, after: null });
   }
 }

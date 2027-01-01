@@ -29,15 +29,17 @@ export function ItemForm({ data, target, onClose }: { data: Snapshot; target: It
   const [unit, setUnit] = useState<Unit>(opened?.unit ?? 'piece');
   const [tags, setTags] = useState(opened ? tagNames(data, opened.tag_ids).join(', ') : '');
   const [food, setFood] = useState(Boolean(opened?.is_food));
+  const [minimum, setMinimum] = useState(opened?.minimum ? String(opened.minimum / 1000) : '');
   const [expires, setExpires] = useState(entry?.expires_on ?? '');
   const [error, setError] = useState('');
   const [similar, setSimilar] = useState<Pick<Product, 'id' | 'name'>[]>([]);
   const [busy, setBusy] = useState(false);
 
   // When adding, typing the name of a known product adds more of it.
-  const known = entry ? undefined : data.products.find((p) => normalise(p.name) === normalise(name));
+  const known = opened ? undefined : data.products.find((p) => normalise(p.name) === normalise(name));
   const thousandths = Math.round(Number(amount) * 1000);
   const expiresOn = expires || null;
+  const minimumValue = minimum ? Math.round(Number(minimum) * 1000) : null;
 
   async function save(actions: object[]) {
     setBusy(true);
@@ -64,20 +66,31 @@ export function ItemForm({ data, target, onClose }: { data: Snapshot; target: It
   });
 
   const createActions = (allowSimilar: boolean) => [
-    { type: 'product.create', name, unit, is_food: food, tags: splitTags(tags), allow_similar: allowSimilar },
+    { type: 'product.create', name, unit, is_food: food, minimum: minimumValue, tags: splitTags(tags), allow_similar: allowSimilar },
     addStock('$0'),
   ];
 
-  function editActions(allowSimilar: boolean): object[] {
+  function productChanges(allowSimilar: boolean): object[] {
     const product = opened!;
-    const actions: object[] = [];
-    if (
+    const changed =
       name.trim() !== product.name ||
       food !== Boolean(product.is_food) ||
-      !sameList(splitTags(tags), tagNames(data, product.tag_ids))
-    ) {
-      actions.push({ type: 'product.update', id: product.id, name, is_food: food, tags: splitTags(tags), allow_similar: allowSimilar });
-    }
+      minimumValue !== product.minimum ||
+      !sameList(splitTags(tags), tagNames(data, product.tag_ids));
+    if (!changed) return [];
+    return [
+      { type: 'product.update', id: product.id, name, is_food: food, minimum: minimumValue, tags: splitTags(tags), allow_similar: allowSimilar },
+    ];
+  }
+
+  /** A product that has run out: its details, and optionally new stock. */
+  const restockActions = (allowSimilar: boolean) => [
+    ...productChanges(allowSimilar),
+    ...(thousandths > 0 ? [addStock(opened!.id)] : []),
+  ];
+
+  function editActions(allowSimilar: boolean): object[] {
+    const actions = productChanges(allowSimilar);
     const difference = thousandths - entry!.quantity;
     if (difference) actions.push({ type: 'stock.adjust', entry_id: entry!.id, difference });
     if (thousandths === 0) return actions; // nothing left to date or move
@@ -94,7 +107,7 @@ export function ItemForm({ data, target, onClose }: { data: Snapshot; target: It
   function submit(event: FormEvent) {
     event.preventDefault();
     setSimilar([]);
-    void save(entry ? editActions(false) : known ? [addStock(known.id)] : createActions(false));
+    void save(entry ? editActions(false) : opened ? restockActions(false) : known ? [addStock(known.id)] : createActions(false));
   }
 
   function remove() {
@@ -128,7 +141,7 @@ export function ItemForm({ data, target, onClose }: { data: Snapshot; target: It
               <option key={p.id} value={p.name} />
             ))}
           </datalist>
-          {known && !opened && <p className="hint">Already recorded. This adds more {known.name}.</p>}
+          {known && <p className="hint">Already recorded. This adds more {known.name}.</p>}
           <label>
             Place
             <PlaceSelect places={data.places} value={placeId} onChange={setPlaceId} />
@@ -140,7 +153,7 @@ export function ItemForm({ data, target, onClose }: { data: Snapshot; target: It
               type="number"
               inputMode="decimal"
               step="0.001"
-              min={entry ? 0 : 0.001}
+              min={opened ? 0 : 0.001}
               value={amount}
               onChange={(e) => setAmount(e.target.value)}
             />
@@ -166,6 +179,10 @@ export function ItemForm({ data, target, onClose }: { data: Snapshot; target: It
                   Tags, separated by commas
                   <input value={tags} onChange={(e) => setTags(e.target.value)} autoCapitalize="off" />
                 </label>
+                <label>
+                  Minimum to keep ({UNIT_LABELS[unit]})
+                  <input type="number" inputMode="decimal" step="0.001" min="0.001" value={minimum} onChange={(e) => setMinimum(e.target.value)} />
+                </label>
                 <label className="check">
                   <input type="checkbox" checked={food} onChange={(e) => setFood(e.target.checked)} />
                   This is food
@@ -181,14 +198,14 @@ export function ItemForm({ data, target, onClose }: { data: Snapshot; target: It
           {similar.length > 0 && (
             <div className="card attention" role="alert">
               <p>Did you mean {similar.map((p) => p.name).join(' or ')}?</p>
-              {!entry &&
+              {!opened &&
                 similar.map((p) => (
                   <button key={p.id} type="button" className="primary" onClick={() => void save([addStock(p.id)])}>
                     Add to {p.name}
                   </button>
                 ))}
-              <button type="button" onClick={() => void save(entry ? editActions(true) : createActions(true))}>
-                {entry ? `Rename to “${name}” anyway` : `Create “${name}” as new`}
+              <button type="button" onClick={() => void save(entry ? editActions(true) : opened ? restockActions(true) : createActions(true))}>
+                {opened ? `Rename to “${name}” anyway` : `Create “${name}” as new`}
               </button>
             </div>
           )}

@@ -74,4 +74,14 @@ export interface Snapshot {
   products: Product[];
   stock: StockEntry[];
   tags: Tag[];
+  /** Everything still to buy, and what was ticked off in the last week. */
+  shopping: ShoppingEntry[];
+}
+
+export interface ShoppingEntry {
+  id: number;
+  product_id: number;
+  quantity: number;
+  origin: 'automatic' | 'manual';
+  ticked_at: string | null;
 }

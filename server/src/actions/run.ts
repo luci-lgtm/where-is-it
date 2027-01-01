@@ -2,6 +2,7 @@ import { z } from 'zod';
 import type { ActionRequest, ChangeSummary, Person, Source } from '../../../shared/actions.ts';
 import type { Db } from '../db.ts';
 import { AppError } from '../errors.ts';
+import { applyMinimums } from './minimum.ts';
 import { Recorder } from './recorder.ts';
 
 export interface ActionContext {
@@ -80,6 +81,7 @@ export function runActions(
       const context: ActionContext = { db, person, now, record: new Recorder(db) };
       const { id, summary } = definition.apply(context, definition.schema.parse(resolved));
       ids.push(id);
+      applyMinimums(context, type === 'shopping.tick');
       return saveChange(context, { source: request.source, action: type, summary });
     });
   })();

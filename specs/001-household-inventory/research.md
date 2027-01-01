@@ -64,8 +64,8 @@ with GPU access configured.
 
 - **Decision**: The official `tailscale/tailscale` image, configured through `TS_SERVE_CONFIG`.
 - **Rationale**: [Funnel](https://tailscale.com/docs/features/tailscale-funnel) gives a fixed
-  `ts.net` HTTPS address on all plans. The container shares the server's network, so the server also
-  works without the tunnel. Port 3000 is open to the laptop itself only.
+  `ts.net` HTTPS address on all plans. The container forwards to `http://server:3000` on the Compose network, so
+  either one can restart without the other, and the server also works without the tunnel. Port 3000 is open to the laptop itself only.
 - **Not needed**: Tailscale on the laptop itself or on the phones. The container is its own device,
   and the Funnel address is public.
 - **Details**: The state directory must persist and the config must be

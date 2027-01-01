@@ -94,9 +94,9 @@ Every command runs in Docker. Nothing is installed on the laptop.
 
 - [X] T040 [US1] Add `tailscale` to `compose.yaml`, sharing the network of `server`, hostname `where-is-it`, with saved state, `TS_AUTH_ONCE=true` and the Funnel config in `tailscale/serve.json` mounted as a folder; check it with `tailscale serve status --json`
 - [X] T041 [P] [US1] Create `.github/workflows/pages.yml` to build and publish `app/`, with `VITE_API_URL` as a repository variable, and a content security policy in `app/index.html`
-- [ ] T042 [US1] **Owner**: add both redirect URIs from quickstart.md to the Google app; add `OWNER_EMAIL` and `TS_AUTHKEY` to `.env`; turn on HTTPS and Funnel in Tailscale; then turn off key expiry for the device
+- [X] T042 [US1] **Owner**: add both redirect URIs from quickstart.md to the Google app; add `OWNER_EMAIL` and `TS_AUTHKEY` to `.env`; turn on HTTPS and Funnel in Tailscale; then turn off key expiry for the device
 - [X] T043 [US1] **Owner** approves creating the public repository and the first push; before it, confirm with `git status --ignored` that `.env` and `house-plans/` from `.gitignore` are left out
-- [ ] T044 [US1] Sign in and find an item from a phone on mobile data, with Tailscale off on the phone; if there is an iPhone, also from the home screen app; record results in `specs/001-household-inventory/quickstart.md`
+- [X] T044 [US1] Sign in and find an item from a phone on mobile data, with Tailscale off on the phone; if there is an iPhone, also from the home screen app; record results in `specs/001-household-inventory/quickstart.md`
 
 **Checkpoint**: The app is useful in daily life. Stop here and use it before going on
 
@@ -110,19 +110,19 @@ Every command runs in Docker. Nothing is installed on the laptop.
 
 ### Tests for User Story 2
 
-- [ ] T045 [P] [US2] Test minimum rules in `server/tests/minimum.test.ts`: total across places, added once, removed when restocked, manual entries kept, editing makes it manual, raising the minimum
-- [ ] T046 [P] [US2] Test ticking and live updates in `server/tests/shopping.test.ts`: stock increases, undo, correct revision numbers, stream closed for a removed person
+- [X] T045 [P] [US2] Test minimum rules in `server/tests/minimum.test.ts`: total across places, added once, removed when restocked, manual entries kept, editing makes it manual, raising the minimum
+- [X] T046 [P] [US2] Test ticking and live updates in `server/tests/shopping.test.ts`: stock increases, undo, correct revision numbers, stream closed for a removed person
 
 ### Implementation for User Story 2
 
-- [ ] T047 [US2] Write `server/migrations/003_shopping.sql` for shopping_entry, with data-model.md `shopping_entry.product_id`, `shopping_entry.quantity` and `shopping_entry.origin`
-- [ ] T048 [US2] Implement the minimum rules as pure functions in `server/src/rules/minimum.ts`, with data-model.md `product.minimum` and `shopping_entry.origin`
-- [ ] T049 [US2] Implement the shopping actions in `server/src/actions/shopping.ts`, and apply the minimum rules after every stock change in `server/src/actions/run.ts`, in the same transaction
-- [ ] T050 [US2] Implement `GET /api/events` in `server/src/routes/events.ts`, per contracts/http-api.md
-- [ ] T051 [US2] Read the stream, apply changes, reload after a gap and detect silence in `app/src/data/live.ts`
-- [ ] T052 [P] [US2] Build the quantity control with plus and minus, one tap each, in `app/src/components/Quantity.tsx`, and use it in `app/src/pages/Items.tsx` and `app/src/pages/Place.tsx`
-- [ ] T053 [US2] Build the shopping page in `app/src/pages/Shopping.tsx`: add by hand, change quantity, tick off with the last place suggested, undo; also add the minimum field to `app/src/components/ItemForm.tsx`, left out until it does something
-- [ ] T054 [US2] Extend `app/tests/main-flow.spec.ts` with minimum, shopping and tick off, seen by a second browser within 5 seconds
+- [X] T047 [US2] Write `server/migrations/003_shopping.sql` for shopping_entry, with data-model.md `shopping_entry.product_id`, `shopping_entry.quantity` and `shopping_entry.origin`
+- [X] T048 [US2] Implement the minimum rules as pure functions in `server/src/rules/minimum.ts`, with data-model.md `product.minimum` and `shopping_entry.origin`
+- [X] T049 [US2] Implement the shopping actions in `server/src/actions/shopping.ts`, and apply the minimum rules after every stock change in `server/src/actions/run.ts`, in the same transaction
+- [X] T050 [US2] Implement `GET /api/events` in `server/src/routes/events.ts`, per contracts/http-api.md
+- [X] T051 [US2] Read the stream, apply changes, reload after a gap and detect silence in `app/src/data/live.ts`
+- [X] T052 [P] [US2] Build the quantity control with plus and minus, one tap each, in `app/src/components/Quantity.tsx`, and use it in `app/src/pages/Items.tsx` and `app/src/pages/Place.tsx`
+- [X] T053 [US2] Build the shopping page in `app/src/pages/Shopping.tsx`: add by hand, change quantity, tick off with the last place suggested, undo; also add the minimum field to `app/src/components/ItemForm.tsx`, left out until it does something
+- [X] T054 [US2] Extend `app/tests/main-flow.spec.ts` with minimum, shopping and tick off, seen by a second browser within 5 seconds
 
 **Checkpoint**: Stories 1 and 2 work by themselves
 

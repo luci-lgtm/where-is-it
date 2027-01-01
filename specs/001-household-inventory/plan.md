@@ -122,7 +122,7 @@ that search and input rules cannot drift apart.
 | Service | Role | Network access |
 | --- | --- | --- |
 | `server` | API and database; port 3000 on `127.0.0.1` only | Internet (Google sign-in, push), models |
-| `tailscale` | Public HTTPS address through Funnel; shares the network of `server` | Internet |
+| `tailscale` | Public HTTPS address through Funnel; forwards to `server` | Internet |
 | `ollama` | Language model on the GPU | Internal only |
 | `whisper` | Speech to text on the CPU, with ffmpeg | Internal only |
 | `models` (run once) | Downloads model files into volumes | Internet, no household data |

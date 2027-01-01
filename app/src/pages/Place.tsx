@@ -3,6 +3,7 @@ import type { Snapshot } from '../../../shared/actions.ts';
 import type { ItemTarget } from '../components/ItemForm.tsx';
 import { ItemText } from '../components/ItemRow.tsx';
 import { MoveSheet } from '../components/MoveSheet.tsx';
+import { Quantity } from '../components/Quantity.tsx';
 import type { PlaceTarget } from '../components/PlaceForm.tsx';
 import { placeChain } from '../data/store.ts';
 
@@ -63,10 +64,11 @@ export function Place({ data, placeId, highlight, onOpen, onPlace }: Props) {
           {entries.map((entry) => {
             const product = data.products.find((p) => p.id === entry.product_id)!;
             return (
-              <li key={entry.id} ref={entry.id === highlight ? found : undefined} className={entry.id === highlight ? 'found' : undefined}>
+              <li key={entry.id} ref={entry.id === highlight ? found : undefined} className={entry.id === highlight ? 'with-quantity found' : 'with-quantity'}>
                 <button className="row" onClick={() => onOpen({ entryId: entry.id })}>
                   <ItemText product={product} entry={entry} />
                 </button>
+                <Quantity product={product} entry={entry} />
               </li>
             );
           })}

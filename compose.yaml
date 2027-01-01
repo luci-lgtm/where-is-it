@@ -33,9 +33,8 @@ services:
   tailscale:
     image: tailscale/tailscale:latest
     restart: unless-stopped
-    network_mode: service:server
-    depends_on:
-      server: { condition: service_started, restart: true }
+    # Its own network, so that it stays connected when the server restarts or is rebuilt
+    depends_on: [server]
     environment:
       TS_HOSTNAME: where-is-it
       TS_STATE_DIR: /var/lib/tailscale

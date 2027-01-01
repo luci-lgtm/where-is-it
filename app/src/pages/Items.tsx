@@ -3,6 +3,7 @@ import type { Snapshot } from '../../../shared/actions.ts';
 import type { ItemTarget } from '../components/ItemForm.tsx';
 import { ItemText } from '../components/ItemRow.tsx';
 import { MoveSheet } from '../components/MoveSheet.tsx';
+import { Quantity } from '../components/Quantity.tsx';
 import { placePath } from '../data/store.ts';
 
 export function Items({ data, onOpen }: { data: Snapshot; onOpen: (target: ItemTarget) => void }) {
@@ -48,15 +49,16 @@ export function Items({ data, onOpen }: { data: Snapshot; onOpen: (target: ItemT
           const entries = data.stock.filter((s) => s.product_id === product.id);
           if (!entries.length) {
             return (
-              <li key={`p${product.id}`}>
+              <li key={`p${product.id}`} className="with-quantity">
                 <button className="row" disabled={selected !== null} onClick={() => onOpen({ productId: product.id })}>
                   <ItemText product={product} />
                 </button>
+                {!selected && <Quantity product={product} />}
               </li>
             );
           }
           return entries.map((entry) => (
-            <li key={entry.id}>
+            <li key={entry.id} className="with-quantity">
               {selected ? (
                 <label className="row">
                   <input type="checkbox" checked={chosen.includes(entry.id)} onChange={() => toggle(entry.id)} />
@@ -67,6 +69,7 @@ export function Items({ data, onOpen }: { data: Snapshot; onOpen: (target: ItemT
                   <ItemText product={product} entry={entry} path={placePath(data.places, entry.place_id)} />
                 </button>
               )}
+              {!selected && <Quantity product={product} entry={entry} />}
             </li>
           ));
         })}

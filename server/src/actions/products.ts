@@ -112,6 +112,9 @@ export const productActions = {
       for (const entry of db.prepare('SELECT id FROM stock_entry WHERE product_id = ?').all(input.id)) {
         record.delete('stock_entry', (entry as { id: number }).id);
       }
+      for (const entry of db.prepare('SELECT id FROM shopping_entry WHERE product_id = ?').all(input.id)) {
+        record.delete('shopping_entry', (entry as { id: number }).id);
+      }
       for (const link of links(context, input.id)) unlink(context, link);
       record.delete('product', input.id);
       return { id: input.id, summary: `Deleted ${product.name}` };

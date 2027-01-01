@@ -221,3 +221,15 @@ li.found .row { outline: 3px solid var(--attention); }
   color: var(--background);
   font-weight: 600;
 }
+
+.with-quantity { display: flex; flex-wrap: wrap; align-items: stretch; gap: 0.4rem; }
+.with-quantity .row { flex: 1; width: auto; min-width: 0; }
+li.found.with-quantity .row { outline: 3px solid var(--attention); }
+.quantity { display: flex; align-items: center; gap: 0.4rem; }
+.quantity button { width: 52px; height: 52px; padding: 0; font-size: 1.6rem; color: var(--cobalt); font-weight: 700; }
+
+.shopping { display: flex; align-items: center; gap: 0.6rem; }
+.shopping .row { flex: 1; }
+.tick { flex: none; width: 48px; height: 48px; padding: 0; border-radius: 50%; border: 3px solid var(--cobalt); background: transparent; }
+.tick:active { background: var(--cobalt); }
+.bought { color: var(--muted); }

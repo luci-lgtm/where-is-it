@@ -1,6 +1,7 @@
 import type { ChangeSummary, Person } from '../../../shared/actions.ts';
 import type { Db } from '../db.ts';
 import { AppError } from '../errors.ts';
+import { applyMinimums } from './minimum.ts';
 import { Recorder, type Row, type RowChange } from './recorder.ts';
 import { saveChange } from './run.ts';
 
@@ -45,11 +46,24 @@ function undoStock(db: Db, record: Recorder, { id, before, after }: RowChange) {
 /** Only a hint for the next restock, so it never stands in the way of an undo. */
 const HOUSEKEEPING = 'last_place_id';
 
+/** Takes a rule's own shopping entry out of the way of what is being restored. */
+function dropAutomatic(db: Db, record: Recorder, productId: number) {
+  const open = db
+    .prepare("SELECT id FROM shopping_entry WHERE product_id = ? AND ticked_at IS NULL AND origin = 'automatic'")
+    .get(productId) as { id: number } | undefined;
+  if (open) record.derived(() => record.delete('shopping_entry', open.id));
+}
+
 /** Other rows go back only if nobody has changed the same fields since. */
 function undoRow(db: Db, record: Recorder, change: RowChange) {
   const { table, id, before, after } = change;
   if (table === 'stock_entry') return undoStock(db, record, change);
   const current = record.get(table, id);
+  // A product being removed, or an entry going back on the list.
+  if (table === 'product' && !before) dropAutomatic(db, record, id);
+  if (table === 'shopping_entry' && before && !before.ticked_at && (!after || after.ticked_at)) {
+    dropAutomatic(db, record, Number(before.product_id));
+  }
 
   if (!before) {
     if (!current || Object.keys(after!).some((c) => c !== HOUSEKEEPING && current[c] !== after![c])) {
@@ -82,7 +96,9 @@ export function undoChange(db: Db, person: Person, changeId: number, now = new D
 
     const record = new Recorder(db);
     try {
-      for (const row of (JSON.parse(change.rows) as RowChange[]).reverse()) undoRow(db, record, row);
+      const asked = (JSON.parse(change.rows) as RowChange[]).filter((row) => !row.derived);
+      for (const row of asked.reverse()) undoRow(db, record, row);
+      applyMinimums({ db, person, now, record });
     } catch (error) {
       if (error instanceof Error && 'code' in error && String(error.code).startsWith('SQLITE_CONSTRAINT')) {
         throw cannotUndo('something else now depends on it');

@@ -7,10 +7,12 @@ import { PlaceForm, type PlaceTarget } from './components/PlaceForm.tsx';
 import { SearchBar } from './components/SearchBar.tsx';
 import { UndoBar } from './components/UndoBar.tsx';
 import { currentPerson, finishSignIn, hasSession, onSignedOut } from './data/api.ts';
+import { followChanges } from './data/live.ts';
 import { refresh, useStore } from './data/store.ts';
 import { Home } from './pages/Home.tsx';
 import { Items } from './pages/Items.tsx';
 import { Place } from './pages/Place.tsx';
+import { Shopping } from './pages/Shopping.tsx';
 import { Settings } from './pages/Settings.tsx';
 import { SignIn } from './pages/SignIn.tsx';
 
@@ -50,14 +52,18 @@ export function App() {
     return onSignedOut(() => setState({ status: 'signed-out', error: null }));
   }, [load]);
 
-  // Until live updates arrive: reload on sign-in and whenever the app comes back into view.
+  // Load, follow everyone's changes, and reload when the app comes back into view.
   const signedIn = state.status === 'signed-in';
   useEffect(() => {
     if (!signedIn) return;
     void refresh();
+    const stopFollowing = followChanges();
     const onVisible = () => document.visibilityState === 'visible' && void refresh();
     document.addEventListener('visibilitychange', onVisible);
-    return () => document.removeEventListener('visibilitychange', onVisible);
+    return () => {
+      stopFollowing();
+      document.removeEventListener('visibilitychange', onVisible);
+    };
   }, [signedIn]);
 
   if (state.status === 'loading') return <p className="loading">Loading…</p>;
@@ -94,11 +100,12 @@ export function App() {
     }
     if (path === 'settings') return <Settings data={data} person={person} onPlace={setPlaceTarget} />;
     if (path === 'items') return <Items data={data} onOpen={setItem} />;
-    if (path === 'shopping' || path === 'history') {
+    if (path === 'shopping') return <Shopping data={data} />;
+    if (path === 'history') {
       return (
         <section className="card wide">
           <h2>Not built yet</h2>
-          <p>{path === 'shopping' ? 'The shopping list' : 'The history'} comes in a later step.</p>
+          <p>The history comes in a later step.</p>
         </section>
       );
     }
