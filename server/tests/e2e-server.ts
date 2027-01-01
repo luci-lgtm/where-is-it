@@ -1,10 +1,12 @@
 // The real server with a throwaway database and a pretend Google, for browser tests only.
 // It is not part of the server image.
+import { rmSync } from 'node:fs';
 import { generateVAPIDKeys } from 'web-push';
 import { buildApp } from '../src/app.ts';
 import type { Google } from '../src/auth/google.ts';
 import { openDatabase } from '../src/db.ts';
-import { importPlan } from '../src/import-plan.ts';
+import { updateMap } from '../src/import-plan.ts';
+import { floorPlan } from '../../shared/floor-plan.ts';
 import { config, fakeModel, owner } from './helpers.ts';
 import { samplePlan } from './sample-plan.ts';
 
@@ -13,7 +15,11 @@ const google: Google = {
   exchange: async () => owner,
 };
 
-const db = openDatabase(':memory:');
+// A file, so that the layout test can run the update command on it.
+const path = process.env.DB_PATH;
+if (path && !path.startsWith('/tmp/')) throw new Error('Only a temporary database is ever used');
+if (path) for (const suffix of ['', '-wal', '-shm']) rmSync(path + suffix, { force: true });
+const db = openDatabase(path ?? ':memory:');
 const app = await buildApp({
   db,
   config: {
@@ -39,5 +45,5 @@ const app = await buildApp({
   ),
 });
 // Stands in for running the import command.
-app.post('/api/test/import', (request) => importPlan(db, samplePlan(), request.person!));
+app.post('/api/test/import', (request) => updateMap(db, [floorPlan.parse(samplePlan())], request.person!).change);
 await app.listen({ host: '127.0.0.1', port: 3000 });

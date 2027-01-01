@@ -1,30 +1,9 @@
 import { useEffect, useMemo, useState, type MouseEvent } from 'react';
 import type { Place } from '../../../shared/actions.ts';
-import type { Point } from '../../../shared/floor-plan.ts';
-import { boxOf, drawingOf, labelSpot, litShape } from '../data/map.ts';
+import { boxOf, drawingOf, litShape } from '../data/map.ts';
+import { FURNITURE_LABEL, labelSize, MapLabel, path } from './MapLabel.tsx';
 
 const MAX_ZOOM = 2.5;
-const LETTER_WIDTH = 0.58; // of the font size, on average
-
-const path = (points: Point[]) => points.map(([x, y]) => `${x},${y}`).join(' ');
-
-function Label({ name, points, size }: { name: string; points: Point[]; size: number }) {
-  const { at, width } = labelSpot(points);
-  const fits = (text: string) => (width * 0.9) / (text.length * LETTER_WIDTH);
-  const words = name.split(' ');
-  const lines = fits(name) < size && words.length > 1 ? words : [name];
-  const font = Math.min(size, boxOf(points).height / (lines.length * 1.3), ...lines.map(fits));
-  if (font < size * 0.5) return null; // too small to read
-  return (
-    <text fontSize={font} textAnchor="middle" aria-hidden="true">
-      {lines.map((line, i) => (
-        <tspan key={i} x={at[0]} y={at[1] + font * (0.35 + 1.15 * (i - (lines.length - 1) / 2))}>
-          {line}
-        </tspan>
-      ))}
-    </text>
-  );
-}
 
 interface Props {
   places: Place[];
@@ -62,7 +41,7 @@ export function HouseMap({ places, level, placeId, decorative }: Props) {
     left = Math.min(Math.max(0, box.x + box.width / 2 - width / zoom / 2), width - width / zoom);
     top = Math.min(Math.max(0, box.y + box.height / 2 - height / zoom / 2), height - height / zoom);
   }
-  const font = Math.max(width, height * 0.8) / 22;
+  const font = labelSize([width, height]);
   const margin = Math.max(width, height) * 0.01; // so that the outer walls are not cut in half
 
   return (
@@ -94,7 +73,7 @@ export function HouseMap({ places, level, placeId, decorative }: Props) {
         ))}
         {drawing.shapes.map(({ place, points }) => (
           <g key={place.id} className={`map-label${place === lit?.place ? ' lit' : ''}`}>
-            <Label name={place.name} points={points} size={place.kind === 'furniture' ? font * 0.7 : font} />
+            <MapLabel name={place.name} points={points} size={place.kind === 'furniture' ? font * FURNITURE_LABEL : font} />
           </g>
         ))}
       </g>

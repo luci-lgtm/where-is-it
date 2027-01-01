@@ -39,8 +39,9 @@ ends their sessions, live streams and notifications; the history keeps their nam
 - A place cannot be moved inside itself or its own contents.
 - It can be deleted only when it has no places and no stock entries.
 - On the map, a place without a shape highlights its nearest parent that has one.
-- Importing a plan matches places by name inside their parent, so they keep their contents. Places
-  missing from the file stay, without a shape.
+- Updating the map from the floor plans matches places by id, or else by name inside their parent, so
+  they keep their contents. Places taken off a drawing stay, without a shape. See
+  [003's data model](../003-house-layout-editor/data-model.md).
 - A place moved to another level loses its shape, and so does everything inside it.
 
 ## product

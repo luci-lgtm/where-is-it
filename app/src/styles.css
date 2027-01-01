@@ -271,3 +271,43 @@ li.found.with-quantity .row { outline: 3px solid var(--attention); }
 .proposal.deleting legend { color: var(--deleting); }
 .chosen { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; font-size: 1.15rem; }
 .amount { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; align-items: end; }
+
+/* The layout page, for a computer screen */
+.layout {
+  height: 100dvh;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 22rem;
+  grid-template-rows: auto auto auto minmax(0, 1fr);
+  grid-template-areas: 'head head' 'error error' 'add add' 'plan side';
+  gap: 0.75rem;
+  padding: 1rem 1.25rem;
+}
+.layout header { grid-area: head; display: flex; flex-wrap: wrap; align-items: center; gap: 1rem; }
+.layout > .toolbar { grid-area: add; }
+.layout-actions { align-items: center; margin-left: auto; }
+.layout-error { grid-area: error; margin: 0; }
+.layout > .loading { grid-column: 1 / -1; }
+.layout-fit { margin-left: auto; }
+.layout aside { grid-area: side; overflow-y: auto; }
+.layout aside .row, .layout aside input, .layout aside select { background: var(--background); }
+.layout aside .row { margin-bottom: 0.5rem; }
+.map.layout-canvas { grid-area: plan; height: 100%; max-height: none; background: var(--background); border: 1px solid var(--surface); touch-action: none; cursor: grab; }
+.layout-canvas [data-key] { cursor: move; }
+.layout-canvas .map-furniture.selected polygon { fill: color-mix(in srgb, var(--attention) 35%, var(--background)); }
+.handles * { vector-effect: non-scaling-stroke; }
+.handles .outline { fill: none; stroke: var(--attention); stroke-width: 2; pointer-events: none; }
+.handles line { stroke: var(--attention); stroke-width: 1.5; }
+.handles rect, .handles circle { fill: var(--background); stroke: var(--attention); stroke-width: 2; }
+.handles rect { cursor: nwse-resize; }
+.handles .turn { cursor: crosshair; }
+.layout-fields { display: grid; gap: 0.75rem; }
+.layout-fields h3 { margin: 0.5rem 0 0; font-size: 1.05rem; }
+.layout-fields .notice, .layout-fields .list { margin: 0; }
+.layout-measures { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; }
+.layout-inside { display: flex; gap: 0.4rem; }
+.layout-inside button { flex: none; width: 48px; padding: 0; background: var(--background); }
+.layout-choices { margin-bottom: 1rem; }
+.layout-choices h2, .layout-undrawn h2 { font-size: 1.05rem; }
+.layout-choices .toolbar button, .layout-undrawn button { background: var(--background); }
+.layout-undrawn p { margin: 0.25rem 0 0.75rem; }
+.layout-undrawn .list { margin: 0; }

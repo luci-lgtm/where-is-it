@@ -13,6 +13,8 @@ x-source: &source
   - ./app/public:/w/app/public:ro
   - ./app/index.html:/w/app/index.html:ro
   - ./app/vite.config.ts:/w/app/vite.config.ts:ro
+  - ./app/layout:/w/app/layout:ro
+  - ./app/layout.config.ts:/w/app/layout.config.ts:ro
   - ./app/tsconfig.json:/w/app/tsconfig.json:ro
   - ./app/playwright.config.ts:/w/app/playwright.config.ts:ro
   - ./tsconfig.json:/w/tsconfig.json:ro
@@ -77,6 +79,48 @@ services:
     volumes: *source
     ports:
       - "127.0.0.1:5173:5173"
+
+  # Local page for drawing furniture, `docker compose up layout`: reachable from this laptop only
+  layout:
+    profiles: [layout]
+    build: { context: ., target: dev }
+    command: npm run layout --workspace=app
+    user: "1000:1000" # the drawings stay the owner's
+    environment:
+      HOUSE_PLANS: /house-plans
+      DB_PATH: /data/where-is-it.db
+    volumes:
+      - ./shared:/w/shared:ro
+      - ./server/src:/w/server/src:ro
+      - ./app/src:/w/app/src:ro
+      - ./app/public:/w/app/public:ro
+      - ./app/layout:/w/app/layout:ro
+      - ./app/layout.config.ts:/w/app/layout.config.ts:ro
+      # Outside /w, so that Vite cannot serve them
+      - ./house-plans:/house-plans
+      - db:/data
+    ports:
+      - "127.0.0.1:5174:5174"
+
+  # Run once, `docker compose run --rm map`: brings the app's map up to date with the drawings
+  map:
+    profiles: [map]
+    build: { context: ., target: server }
+    entrypoint: ["node", "server/src/import-plan.ts"]
+    restart: "no"
+    user: "1000:1000"
+    environment:
+      HOUSE_PLANS: /house-plans
+      DB_PATH: /data/where-is-it.db
+      OWNER_EMAIL: ${OWNER_EMAIL:-}
+    volumes:
+      # Mounted, so that it never runs an older copy of the code than this folder holds
+      - ./shared:/w/shared:ro
+      - ./server/src:/w/server/src:ro
+      - ./server/migrations:/w/server/migrations:ro
+      - ./house-plans:/house-plans
+      - db:/data
+    network_mode: none
 
   test:
     profiles: [test]

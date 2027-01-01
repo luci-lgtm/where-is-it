@@ -40,8 +40,33 @@ the repository variable `API_URL` to the server's public address. Each push to `
 To work on the interface locally, run `docker compose --profile dev up app` and open
 http://localhost:5173.
 
-The Google redirect addresses, floor plan import and a list of things to check are in the
+The Google redirect addresses and a list of things to check are in the
 [quickstart](specs/001-household-inventory/quickstart.md).
+
+## Furniture on the map
+
+The two floor plans are files in `house-plans/`. You draw cabinets, shelves and other furniture on
+them in a page that runs on your computer only, then update the app's map from the drawing. Both
+steps need the server to have been started once.
+
+```bash
+docker compose up layout                   # draw at http://localhost:5174, save, stop with Ctrl+C
+docker compose run --rm map                # lists what would change in the app, and a code
+docker compose run --rm map apply CODE     # applies exactly that list
+```
+
+Before your first update, copy the database (see below) **and** the `house-plans/` folder.
+
+- An update is one entry in the history and can be undone. It never deletes a place or moves items
+  out of one: furniture removed from the drawing only leaves the map.
+- Renames and moves made in the app are copied into the drawing. If both changed the same thing, the
+  update waits until you choose in the layout page.
+- After an undo, the app counts as newer: **furniture that the undone update added is also taken out
+  of the drawing** at the next save or update.
+
+**Privacy:** if you ask an AI agent to update the map, the room and furniture names in the list reach
+its provider. Run the commands yourself to keep them on your computer. The drawings are never in git
+or in the published interface.
 
 ## Your data
 
@@ -54,7 +79,8 @@ The Google redirect addresses, floor plan import and a list of things to check a
   docker compose start server
   ```
 
-- Secrets stay in `.env` and floor plans in `house-plans/`. Git ignores both.
+- Secrets stay in `.env` and floor plans in `house-plans/`. Git ignores both, so keep your own copy
+  of the floor plans.
 - Voice typing belongs to the phone's keyboard, which may send the sound to its maker. The text goes
   only to your server.
 - Notifications pass through the browser maker's push service, encrypted.

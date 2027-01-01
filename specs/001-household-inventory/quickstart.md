@@ -22,10 +22,12 @@ docker compose --profile dev up app           # interface on http://localhost:51
 
 After the first start, turn off key expiry for the device in the Tailscale admin page.
 
-Import a floor plan kept in `house-plans/`:
+Put the floor plans kept in `house-plans/` on the map, as described in
+[003's quickstart](../003-house-layout-editor/quickstart.md):
 
 ```bash
-docker compose run --rm --no-deps -v ./house-plans:/house-plans:ro server node server/src/import-plan.ts /house-plans/floor-1.json
+docker compose run --rm map                   # shows what will change, and a code
+docker compose run --rm map apply CODE
 ```
 
 ## Automated tests

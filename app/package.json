@@ -4,6 +4,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite --host 0.0.0.0",
+    "layout": "vite --config layout.config.ts --configLoader native",
     "build": "vite build",
     "test:e2e": "playwright test --pass-with-no-tests"
   },
