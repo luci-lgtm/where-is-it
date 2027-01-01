@@ -66,33 +66,33 @@ Every command runs in Docker. Nothing is installed on the laptop.
 
 ### Tests for User Story 1
 
-- [ ] T020 [P] [US1] Test place rules in `server/tests/places.test.ts`: no cycles, no duplicate sibling names, delete only when empty, moving takes contents along
-- [ ] T021 [P] [US1] Test product and stock rules in `server/tests/stock.test.ts`: never below zero, same place and date merge, entry removed at zero, two changes at once both count
-- [ ] T022 [P] [US1] Test search in `server/tests/search.test.ts` with 2,000 generated items: typos, diacritics, partial words, top 3 in 95% of cases (SC-002), under 1 second (SC-003), and "spagheti" flagged as similar
+- [X] T020 [P] [US1] Test place rules in `server/tests/places.test.ts`: no cycles, no duplicate sibling names, delete only when empty, moving takes contents along
+- [X] T021 [P] [US1] Test product and stock rules in `server/tests/stock.test.ts`: never below zero, same place and date merge, entry removed at zero, two changes at once both count
+- [X] T022 [P] [US1] Test search in `server/tests/search.test.ts` with 2,000 generated items: typos, diacritics, partial words, top 3 in 95% of cases (SC-002), under 1 second (SC-003), and "spagheti" flagged as similar
 
 ### Implementation for User Story 1
 
-- [ ] T023 [P] [US1] Implement the place actions in `server/src/actions/places.ts`, with data-model.md `place.parent_id`, `place.kind` and `place.name`
-- [ ] T024 [P] [US1] Implement quantity rules as pure functions in `server/src/rules/stock.ts`, with data-model.md `stock_entry.quantity` and `stock_entry.expires_on`
-- [ ] T025 [US1] Add MiniSearch settings and the similar-name check to `shared/search.ts` (depends on T009)
-- [ ] T026 [US1] Implement the product and tag actions in `server/src/actions/products.ts`, including `similar_products`, with data-model.md `product.name`, `product.unit`, `product.minimum` and `tag.name` (depends on T025)
-- [ ] T027 [US1] Implement the stock actions in `server/src/actions/stock.ts` (depends on T024, T026)
-- [ ] T028 [P] [US1] Implement adding and removing people in `server/src/actions/people.ts`, keeping the last person, with data-model.md `person.email`
-- [ ] T029 [US1] Implement `GET /api/snapshot` in `server/src/routes/snapshot.ts`
-- [ ] T030 [US1] Load the snapshot, build the search index and reload after each change in `app/src/data/store.ts`
-- [ ] T031 [P] [US1] Create the bottom sheet and undo bar in `app/src/components/Sheet.tsx` and `app/src/components/UndoBar.tsx`
-- [ ] T032 [US1] Build the search bar, on every page, showing full place paths, in `app/src/components/SearchBar.tsx`
-- [ ] T033 [US1] Build the add and edit form in `app/src/components/ItemForm.tsx`: name, place and quantity first, the rest under "More", and "Did you mean Spaghetti?" with both choices
-- [ ] T034 [US1] Build the place page with path, contents, add here, move, rename, and guidance when empty in `app/src/pages/Place.tsx`
-- [ ] T035 [US1] Build the items page with tag filters, multiple selection and move in `app/src/pages/Items.tsx`
-- [ ] T036 [US1] Build the home page with search and the list of levels in `app/src/pages/Home.tsx`
-- [ ] T037 [US1] Build settings with the access list, place management and sign out in `app/src/pages/Settings.tsx`
-- [ ] T038 [US1] Show that the laptop is not responding, and never show a failed change as saved, in `app/src/components/ConnectionBanner.tsx`
-- [ ] T039 [US1] Write the main flow at phone size in `app/tests/main-flow.spec.ts`, using a test-only login that exists only in the `test` profile: add places, add stapler, find it, move it, undo
+- [X] T023 [P] [US1] Implement the place actions in `server/src/actions/places.ts`, with data-model.md `place.parent_id`, `place.kind` and `place.name`
+- [X] T024 [P] [US1] Implement quantity rules as pure functions in `server/src/rules/stock.ts`, with data-model.md `stock_entry.quantity` and `stock_entry.expires_on`
+- [X] T025 [US1] Add MiniSearch settings and the similar-name check to `shared/search.ts` (depends on T009)
+- [X] T026 [US1] Implement the product and tag actions in `server/src/actions/products.ts`, including `similar_products`, with data-model.md `product.name`, `product.unit`, `product.minimum` and `tag.name` (depends on T025)
+- [X] T027 [US1] Implement the stock actions in `server/src/actions/stock.ts` (depends on T024, T026)
+- [X] T028 [P] [US1] Implement adding and removing people in `server/src/actions/people.ts`, keeping the last person, with data-model.md `person.email`
+- [X] T029 [US1] Implement `GET /api/snapshot` in `server/src/routes/snapshot.ts`
+- [X] T030 [US1] Load the snapshot, build the search index and reload after each change in `app/src/data/store.ts`
+- [X] T031 [P] [US1] Create the bottom sheet and undo bar in `app/src/components/Sheet.tsx` and `app/src/components/UndoBar.tsx`
+- [X] T032 [US1] Build the search bar, on every page, showing full place paths, in `app/src/components/SearchBar.tsx`
+- [X] T033 [US1] Build the add and edit form in `app/src/components/ItemForm.tsx`: name, place and quantity first, the rest under "More", and "Did you mean Spaghetti?" with both choices
+- [X] T034 [US1] Build the place page with path, contents, add here, move, rename, and guidance when empty in `app/src/pages/Place.tsx`
+- [X] T035 [US1] Build the items page with tag filters, multiple selection and move in `app/src/pages/Items.tsx`
+- [X] T036 [US1] Build the home page with search and the list of levels in `app/src/pages/Home.tsx`
+- [X] T037 [US1] Build settings with the access list, place management and sign out in `app/src/pages/Settings.tsx`
+- [X] T038 [US1] Show that the laptop is not responding, and never show a failed change as saved, in `app/src/components/ConnectionBanner.tsx`
+- [X] T039 [US1] Write the main flow at phone size in `app/tests/main-flow.spec.ts`, using a test-only login that exists only in the `test` profile: add places, add stapler, find it, move it, undo
 
 ### Put it on the phone
 
-- [ ] T040 [US1] Add `tailscale` to `compose.yaml`, sharing the network of `server`, hostname `where-is-it`, with saved state, `TS_AUTH_ONCE=true` and the Funnel config in `tailscale/serve.json` mounted as a folder; check it with `tailscale serve status --json`
+- [X] T040 [US1] Add `tailscale` to `compose.yaml`, sharing the network of `server`, hostname `where-is-it`, with saved state, `TS_AUTH_ONCE=true` and the Funnel config in `tailscale/serve.json` mounted as a folder; check it with `tailscale serve status --json`
 - [X] T041 [P] [US1] Create `.github/workflows/pages.yml` to build and publish `app/`, with `VITE_API_URL` as a repository variable, and a content security policy in `app/index.html`
 - [ ] T042 [US1] **Owner**: add both redirect URIs from quickstart.md to the Google app; add `OWNER_EMAIL` and `TS_AUTHKEY` to `.env`; turn on HTTPS and Funnel in Tailscale; then turn off key expiry for the device
 - [X] T043 [US1] **Owner** approves creating the public repository and the first push; before it, confirm with `git status --ignored` that `.env` and `house-plans/` from `.gitignore` are left out
@@ -115,13 +115,13 @@ Every command runs in Docker. Nothing is installed on the laptop.
 
 ### Implementation for User Story 2
 
-- [ ] T047 [US2] Write `server/migrations/002_shopping.sql` for shopping_entry, with data-model.md `shopping_entry.product_id`, `shopping_entry.quantity` and `shopping_entry.origin`
+- [ ] T047 [US2] Write `server/migrations/003_shopping.sql` for shopping_entry, with data-model.md `shopping_entry.product_id`, `shopping_entry.quantity` and `shopping_entry.origin`
 - [ ] T048 [US2] Implement the minimum rules as pure functions in `server/src/rules/minimum.ts`, with data-model.md `product.minimum` and `shopping_entry.origin`
 - [ ] T049 [US2] Implement the shopping actions in `server/src/actions/shopping.ts`, and apply the minimum rules after every stock change in `server/src/actions/run.ts`, in the same transaction
 - [ ] T050 [US2] Implement `GET /api/events` in `server/src/routes/events.ts`, per contracts/http-api.md
 - [ ] T051 [US2] Read the stream, apply changes, reload after a gap and detect silence in `app/src/data/live.ts`
 - [ ] T052 [P] [US2] Build the quantity control with plus and minus, one tap each, in `app/src/components/Quantity.tsx`, and use it in `app/src/pages/Items.tsx` and `app/src/pages/Place.tsx`
-- [ ] T053 [US2] Build the shopping page in `app/src/pages/Shopping.tsx`: add by hand, change quantity, tick off with the last place suggested, undo
+- [ ] T053 [US2] Build the shopping page in `app/src/pages/Shopping.tsx`: add by hand, change quantity, tick off with the last place suggested, undo; also add the minimum field to `app/src/components/ItemForm.tsx`, left out until it does something
 - [ ] T054 [US2] Extend `app/tests/main-flow.spec.ts` with minimum, shopping and tick off, seen by a second browser within 5 seconds
 
 **Checkpoint**: Stories 1 and 2 work by themselves
@@ -140,7 +140,7 @@ Every command runs in Docker. Nothing is installed on the laptop.
 
 ### Implementation for User Story 3
 
-- [ ] T056 [US3] Write `server/migrations/003_notifications.sql` for push_subscription and sent_notification, with data-model.md `push_subscription.endpoint` and `sent_notification.kind`
+- [ ] T056 [US3] Write `server/migrations/004_notifications.sql` for push_subscription and sent_notification, with data-model.md `push_subscription.endpoint` and `sent_notification.kind`
 - [ ] T057 [P] [US3] Implement the expiry rules as pure functions in `server/src/rules/expiry.ts`, with data-model.md `stock_entry.expires_on` and `sent_notification.kind`
 - [ ] T058 [US3] Implement sending and removing dead subscriptions in `server/src/notifications/push.ts`, and the `/api/push` endpoints in `server/src/routes/push.ts`; only accept addresses of known push services, so the server cannot be made to call other addresses
 - [ ] T059 [US3] Run the hourly expiry check in `server/src/notifications/expiry-check.ts` and send a message when the minimum rules add a product to the list
@@ -173,7 +173,7 @@ Every command runs in Docker. Nothing is installed on the laptop.
 
 **Independent Test**: Open items on each floor and in the cabin from search, and see the right place lit up
 
-- [ ] T067 [US5] Write `server/migrations/004_floor_plans.sql` adding the map fields, with data-model.md `place.shape` and `place.plan`
+- [ ] T067 [US5] Write `server/migrations/005_floor_plans.sql` adding the map fields, with data-model.md `place.shape` and `place.plan`
 - [ ] T068 [US5] Test importing in `server/tests/import-plan.test.ts`: invalid shapes refused, importing again keeps places and their contents, recorded in the history
 - [ ] T069 [US5] Define the floor plan file format in `shared/floor-plan.ts` and implement the import in `server/src/import-plan.ts`
 - [ ] T070 [US5] Draw the map in `app/src/components/HouseMap.tsx`: simple rectangles for rooms without shapes, tap a room, smooth zoom to the lit place, nearest parent with a shape
@@ -203,7 +203,7 @@ Every command runs in Docker. Nothing is installed on the laptop.
 
 ### Implementation for User Story 6
 
-- [ ] T078 [US6] Write `server/migrations/005_settings.sql` and implement `setting.update` in `server/src/actions/settings.ts`, accepting only locally installed models, with the data-model.md `setting` table
+- [ ] T078 [US6] Write `server/migrations/006_settings.sql` and implement `setting.update` in `server/src/actions/settings.ts`, accepting only locally installed models, with the data-model.md `setting` table
 - [ ] T079 [P] [US6] Implement the model client in `server/src/assistant/model.ts`: JSON schema from `shared/actions.ts`, thinking off, temperature 0, time limit, reply checked again
 - [ ] T080 [P] [US6] Implement the speech client in `server/src/assistant/speech.ts`, with the size and length limits from contracts/http-api.md and nothing stored
 - [ ] T081 [US6] Turn replies into proposals in `server/src/assistant/interpret.ts`: dates from today, names matched through `shared/search.ts`, similar-name check

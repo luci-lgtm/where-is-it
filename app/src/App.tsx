@@ -1,7 +1,17 @@
 import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
 import type { Person } from '../../shared/actions.ts';
 import { BottomBar, PAGES } from './components/BottomBar.tsx';
-import { currentPerson, finishSignIn, hasSession, onSignedOut, signOut } from './data/api.ts';
+import { ConnectionBanner } from './components/ConnectionBanner.tsx';
+import { ItemForm, type ItemTarget } from './components/ItemForm.tsx';
+import { PlaceForm, type PlaceTarget } from './components/PlaceForm.tsx';
+import { SearchBar } from './components/SearchBar.tsx';
+import { UndoBar } from './components/UndoBar.tsx';
+import { currentPerson, finishSignIn, hasSession, onSignedOut } from './data/api.ts';
+import { refresh, useStore } from './data/store.ts';
+import { Home } from './pages/Home.tsx';
+import { Items } from './pages/Items.tsx';
+import { Place } from './pages/Place.tsx';
+import { Settings } from './pages/Settings.tsx';
 import { SignIn } from './pages/SignIn.tsx';
 
 const subscribeHash = (listener: () => void) => {
@@ -19,7 +29,9 @@ type State =
 export function App() {
   const route = useRoute();
   const [state, setState] = useState<State>({ status: 'loading' });
-  const [adding, setAdding] = useState(false);
+  const [item, setItem] = useState<ItemTarget | null>(null);
+  const [placeTarget, setPlaceTarget] = useState<PlaceTarget | null>(null);
+  const { data } = useStore();
 
   const load = useCallback(async () => {
     setState({ status: 'loading' });
@@ -38,6 +50,16 @@ export function App() {
     return onSignedOut(() => setState({ status: 'signed-out', error: null }));
   }, [load]);
 
+  // Until live updates arrive: reload on sign-in and whenever the app comes back into view.
+  const signedIn = state.status === 'signed-in';
+  useEffect(() => {
+    if (!signedIn) return;
+    void refresh();
+    const onVisible = () => document.visibilityState === 'visible' && void refresh();
+    document.addEventListener('visibilitychange', onVisible);
+    return () => document.removeEventListener('visibilitychange', onVisible);
+  }, [signedIn]);
+
   if (state.status === 'loading') return <p className="loading">Loading…</p>;
   if (state.status === 'signed-out') return <SignIn error={state.error} />;
   if (state.status === 'offline') {
@@ -52,30 +74,53 @@ export function App() {
     );
   }
 
-  const page = PAGES.find((p) => p.route === route) ?? PAGES[0];
   const { person } = state;
+  const [path = '', query] = route.split('?');
+  const [section, sectionId] = path.split('/');
+  const placeId = section === 'place' ? Number(sectionId) : undefined;
+  const page = PAGES.find((p) => p.route === path);
+  const title =
+    placeId !== undefined
+      ? (data?.places.find((p) => p.id === placeId)?.name ?? 'Place')
+      : path === 'settings'
+        ? 'Settings'
+        : (page ?? PAGES[0]).label;
+
+  function content() {
+    if (!data) return <p className="loading wide">Loading…</p>;
+    if (placeId !== undefined) {
+      const highlight = Number(new URLSearchParams(query).get('item')) || undefined;
+      return <Place key={placeId} data={data} placeId={placeId} highlight={highlight} onOpen={setItem} onPlace={setPlaceTarget} />;
+    }
+    if (path === 'settings') return <Settings data={data} person={person} onPlace={setPlaceTarget} />;
+    if (path === 'items') return <Items data={data} onOpen={setItem} />;
+    if (path === 'shopping' || path === 'history') {
+      return (
+        <section className="card wide">
+          <h2>Not built yet</h2>
+          <p>{path === 'shopping' ? 'The shopping list' : 'The history'} comes in a later step.</p>
+        </section>
+      );
+    }
+    return <Home data={data} onAddPlace={() => setPlaceTarget({ parentId: null })} />;
+  }
+
   return (
     <div className="frame">
+      <ConnectionBanner />
       <header>
-        <h1>{page.label}</h1>
-        <button className="profile" onClick={() => void signOut()} title={`Sign out ${person.email}`}>
+        <h1>{title}</h1>
+        <a className="profile" href="#/settings" title={`Settings for ${person.email}`}>
           {person.picture_url ? <img src={person.picture_url} alt="" /> : person.email[0]!.toUpperCase()}
-          <span className="visually-hidden">Sign out</span>
-        </button>
+          <span className="visually-hidden">Settings</span>
+        </a>
       </header>
-      <main>
-        <section className="card empty">
-          <h2>Nothing here yet</h2>
-          <p>You are signed in as {person.name ?? person.email}. Places and items come next.</p>
-        </section>
-        {adding && (
-          <section className="card" role="status">
-            <p>Adding items is not built yet.</p>
-            <button onClick={() => setAdding(false)}>Close</button>
-          </section>
-        )}
-      </main>
-      <BottomBar route={page.route} onAdd={() => setAdding(true)} />
+      {data && <SearchBar data={data} onOpen={setItem} />}
+      <main>{content()}</main>
+      <UndoBar />
+      <BottomBar route={path} onAdd={() => data && setItem({ placeId })} />
+      {data && item && <ItemForm data={data} target={item} onClose={() => setItem(null)} />}
+      {data && placeTarget && <PlaceForm data={data} target={placeTarget} onClose={() => setPlaceTarget(null)} />}
     </div>
   );
 }

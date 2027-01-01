@@ -9,8 +9,10 @@ const MIGRATIONS = join(import.meta.dirname, '..', 'migrations');
 export function openDatabase(path: string): Db {
   const db = new Database(path);
   db.pragma('journal_mode = WAL');
-  db.pragma('foreign_keys = ON');
+  // Off while migrating, so that rebuilding a table does not delete the rows that point to it.
+  db.pragma('foreign_keys = OFF');
   migrate(db);
+  db.pragma('foreign_keys = ON');
   return db;
 }
 
@@ -23,6 +25,7 @@ function migrate(db: Db) {
     if (version <= done) continue;
     db.transaction(() => {
       db.exec(readFileSync(join(MIGRATIONS, file), 'utf8'));
+      if ((db.pragma('foreign_key_check') as unknown[]).length) throw new Error(`${file} broke a reference`);
       db.pragma(`user_version = ${version}`);
     })();
   }

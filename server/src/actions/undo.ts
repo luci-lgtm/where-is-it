@@ -42,6 +42,9 @@ function undoStock(db: Db, record: Recorder, { id, before, after }: RowChange) {
   }
 }
 
+/** Only a hint for the next restock, so it never stands in the way of an undo. */
+const HOUSEKEEPING = 'last_place_id';
+
 /** Other rows go back only if nobody has changed the same fields since. */
 function undoRow(db: Db, record: Recorder, change: RowChange) {
   const { table, id, before, after } = change;
@@ -49,16 +52,18 @@ function undoRow(db: Db, record: Recorder, change: RowChange) {
   const current = record.get(table, id);
 
   if (!before) {
-    if (!current || Object.keys(after!).some((column) => current[column] !== after![column])) {
+    if (!current || Object.keys(after!).some((c) => c !== HOUSEKEEPING && current[c] !== after![c])) {
       throw cannotUndo('it was changed afterwards');
     }
+    // A new tag that other products picked up since then stays.
+    if (table === 'tag' && db.prepare('SELECT 1 FROM product_tag WHERE tag_id = ?').get(id)) return;
     record.delete(table, id);
   } else if (!after) {
     if (current) throw cannotUndo('it already exists again');
     record.insert(table, before);
   } else {
     const changed = Object.keys(before).filter((column) => before[column] !== after[column]);
-    if (!current || changed.some((column) => current[column] !== after[column])) {
+    if (!current || changed.some((c) => c !== HOUSEKEEPING && current[c] !== after[c])) {
       throw cannotUndo('it was changed afterwards');
     }
     if (changed.length) record.update(table, id, Object.fromEntries(changed.map((c) => [c, before[c]!])));

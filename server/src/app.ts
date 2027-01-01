@@ -12,6 +12,7 @@ import type { Db } from './db.ts';
 import { AppError } from './errors.ts';
 import { actionRoutes } from './routes/actions.ts';
 import { authRoutes } from './routes/auth.ts';
+import { snapshotRoutes } from './routes/snapshot.ts';
 
 declare module 'fastify' {
   interface FastifyRequest {
@@ -86,6 +87,7 @@ export async function buildApp({ db, config, google, registry = actions, now = (
   app.get('/api/health', () => ({ ok: true }));
   authRoutes(app, { db, config, google, now });
   actionRoutes(app, { db, registry, now });
+  snapshotRoutes(app, { db });
 
   return app;
 }

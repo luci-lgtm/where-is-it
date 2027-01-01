@@ -32,3 +32,46 @@ export interface Person {
   name: string | null;
   picture_url: string | null;
 }
+
+export type Unit = z.infer<typeof unit>;
+export type PlaceKind = z.infer<typeof placeKind>;
+
+export interface Place {
+  id: number;
+  parent_id: number | null;
+  kind: PlaceKind;
+  name: string;
+  sort_order: number;
+}
+
+export interface Product {
+  id: number;
+  name: string;
+  unit: Unit;
+  is_food: 0 | 1;
+  minimum: number | null;
+  last_place_id: number | null;
+  tag_ids: number[];
+}
+
+export interface StockEntry {
+  id: number;
+  product_id: number;
+  place_id: number;
+  quantity: number;
+  expires_on: string | null;
+}
+
+export interface Tag {
+  id: number;
+  name: string;
+}
+
+export interface Snapshot {
+  revision: number;
+  people: Person[];
+  places: Place[];
+  products: Product[];
+  stock: StockEntry[];
+  tags: Tag[];
+}

@@ -1,0 +1,32 @@
+import type { FastifyInstance } from 'fastify';
+import type { Product, Snapshot } from '../../../shared/actions.ts';
+import type { Db } from '../db.ts';
+
+/** Everything the app shows. Columns are listed so that nothing private slips out. */
+export function readSnapshot(db: Db): Snapshot {
+  const all = <T>(sql: string) => db.prepare(sql).all() as T[];
+  return db.transaction(() => {
+    const tagsOf = Map.groupBy(
+      all<{ product_id: number; tag_id: number }>('SELECT product_id, tag_id FROM product_tag ORDER BY id'),
+      (link) => link.product_id,
+    );
+    return {
+      revision: (db.prepare('SELECT ifnull(max(id), 0) AS n FROM change').get() as { n: number }).n,
+      people: all<Snapshot['people'][number]>('SELECT id, email, name, picture_url FROM person ORDER BY id'),
+      places: all<Snapshot['places'][number]>(
+        'SELECT id, parent_id, kind, name, sort_order FROM place ORDER BY sort_order, name_key',
+      ),
+      products: all<Omit<Product, 'tag_ids'>>(
+        'SELECT id, name, unit, is_food, minimum, last_place_id FROM product ORDER BY name_key',
+      ).map((product) => ({ ...product, tag_ids: (tagsOf.get(product.id) ?? []).map((l) => l.tag_id) })),
+      stock: all<Snapshot['stock'][number]>(
+        'SELECT id, product_id, place_id, quantity, expires_on FROM stock_entry ORDER BY id',
+      ),
+      tags: all<Snapshot['tags'][number]>('SELECT id, name FROM tag ORDER BY name_key'),
+    };
+  })();
+}
+
+export function snapshotRoutes(app: FastifyInstance, { db }: { db: Db }) {
+  app.get('/api/snapshot', () => readSnapshot(db));
+}

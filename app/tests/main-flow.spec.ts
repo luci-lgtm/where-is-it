@@ -1,0 +1,88 @@
+import { expect, test, type Page } from '@playwright/test';
+
+const sheet = (page: Page) => page.getByRole('dialog');
+const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
+/** Screenshots are kept only when a folder for them is given. */
+const shot = async (page: Page, name: string) => {
+  if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/${name}.png` });
+};
+
+async function addPlace(page: Page, opener: string, name: string) {
+  await button(page, opener).click();
+  await sheet(page).getByLabel('Name').fill(name);
+  await sheet(page).getByRole('button', { name: 'Save' }).click();
+  await expect(sheet(page)).toBeHidden();
+}
+
+test('add places and an item, find it despite a typo, move it and undo', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+
+  await page.goto('/');
+  await button(page, 'Sign in with Google').click();
+
+  await addPlace(page, 'Add a floor or cabin', 'Floor 1');
+  await page.getByRole('link', { name: /Floor 1/ }).click();
+  await addPlace(page, 'Add place inside', 'Kitchen');
+  await page.getByRole('link', { name: /Kitchen/ }).click();
+  await addPlace(page, 'Add place inside', 'Cupboard');
+  await addPlace(page, 'Add place inside', 'Pantry');
+  await page.getByRole('link', { name: /Cupboard/ }).click();
+
+  await button(page, 'Add item here').click();
+  await sheet(page).getByLabel('Name').fill('Stapler');
+  await shot(page, 'add');
+  await sheet(page).getByRole('button', { name: 'Save' }).click();
+  await expect(sheet(page)).toBeHidden();
+
+  // A near-duplicate is questioned before it is created.
+  await button(page, 'Add').click();
+  await sheet(page).getByLabel('Name').fill('Staplr');
+  await sheet(page).getByLabel('Place').selectOption({ label: 'Floor 1 › Kitchen › Pantry' });
+  await sheet(page).getByRole('button', { name: 'Save' }).click();
+  await expect(sheet(page).getByText('Did you mean Stapler?')).toBeVisible();
+  await shot(page, 'did-you-mean');
+  await sheet(page).getByRole('button', { name: 'Add to Stapler' }).click();
+  await expect(sheet(page)).toBeHidden();
+  await button(page, 'Undo').click();
+  await expect(button(page, 'Undo')).toBeHidden();
+
+  // Found from another page, with the full path.
+  await page.goto('/#/items');
+  await page.getByLabel('Search items').fill('stpler');
+  const result = page.getByRole('link', { name: /Stapler.*Floor 1, Kitchen, Cupboard/ });
+  await expect(result).toBeVisible();
+  await shot(page, 'search');
+  await result.click();
+  await expect(page.getByRole('heading', { name: 'Cupboard' })).toBeVisible();
+  await shot(page, 'place');
+
+  // Edit quantity and expiry date in one go.
+  await page.getByRole('button', { name: /Stapler/ }).click();
+  await sheet(page).getByLabel(/Quantity/).fill('3');
+  await sheet(page).getByText('More').click();
+  await sheet(page).getByLabel('Expiry date').fill('2027-03-01');
+  await sheet(page).getByRole('button', { name: 'Save' }).click();
+  await expect(page.getByRole('button', { name: /3 pcs · expires 2027-03-01/ })).toBeVisible();
+
+  await button(page, 'Move contents').click();
+  await sheet(page).getByLabel('To').selectOption({ label: 'Floor 1 › Kitchen › Pantry' });
+  await sheet(page).getByRole('button', { name: 'Move', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Empty' })).toBeVisible();
+  await shot(page, 'moved');
+  await button(page, 'Undo').click();
+  await expect(page.getByRole('button', { name: /Stapler/ })).toBeVisible();
+
+  await page.goto('/#/settings');
+  await expect(page.getByRole('heading', { name: 'Who has access' })).toBeVisible();
+  await shot(page, 'settings');
+
+  // The laptop goes away: nothing is shown as saved.
+  await page.route('**/api/**', (route) => route.abort());
+  await page.getByLabel('Google address').fill('someone@gmail.com');
+  await button(page, 'Give access').click();
+  await expect(page.getByText('Nothing new is being saved')).toBeVisible();
+  await expect(page.getByLabel('Google address')).toHaveValue('someone@gmail.com');
+  await shot(page, 'offline');
+  expect(errors).toEqual([]);
+});

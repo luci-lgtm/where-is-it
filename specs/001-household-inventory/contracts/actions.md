@@ -34,5 +34,7 @@ Rules:
   assistant proposes the one that expires first and the person can change it.
 - `product.create` fails with `similar_products` and a list when a similar name exists, unless
   `allow_similar` is true. An identical name always fails.
+- `stock.set_expiry` and `stock.move` join an entry with one that has the same product, place and
+  date, and return the id of the entry that is left.
 - Actions sent together succeed or fail together. Later ones can use the product created by an
   earlier one, as `"$0"` for the first action's result.
