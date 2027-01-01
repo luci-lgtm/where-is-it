@@ -1,0 +1,34 @@
+// The request format and field types shared by the app, the server and (later) the assistant.
+import { z } from 'zod';
+
+export const id = z.number().int().positive();
+export const name = z.string().trim().min(1).max(100);
+export const unit = z.enum(['piece', 'pack', 'kg', 'g', 'l', 'ml']);
+export const placeKind = z.enum(['level', 'cabin', 'room', 'furniture', 'compartment']);
+/** Quantities are whole thousandths: 1.5 litres is 1500. */
+export const quantity = z.number().int().min(0).max(1_000_000_000);
+export const date = z.iso.date();
+export const source = z.enum(['manual', 'assistant']);
+
+/** One action: its `type` picks the schema for the other fields. */
+export const action = z.looseObject({ type: z.string().min(1) });
+
+export const actionRequest = z.strictObject({
+  source,
+  actions: z.array(action).min(1).max(50),
+});
+
+export type ActionRequest = z.infer<typeof actionRequest>;
+export type Source = z.infer<typeof source>;
+
+export interface ChangeSummary {
+  id: number;
+  summary: string;
+}
+
+export interface Person {
+  id: number;
+  email: string;
+  name: string | null;
+  picture_url: string | null;
+}

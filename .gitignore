@@ -1,0 +1,14 @@
+# Private: this repository is public
+house-plans/
+.env
+.env.*
+!.env.example
+.claude/settings.local.json
+
+node_modules/
+dist/
+test-results/
+playwright-report/
+*.log
+*.db*
+.DS_Store

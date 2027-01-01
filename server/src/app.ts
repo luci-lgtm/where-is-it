@@ -1,0 +1,91 @@
+import cors from '@fastify/cors';
+import Fastify, { type FastifyError } from 'fastify';
+import { z } from 'zod';
+import type { Person } from '../../shared/actions.ts';
+import { actions } from './actions/index.ts';
+import type { Registry } from './actions/run.ts';
+import type { Google } from './auth/google.ts';
+import { ensureOwner } from './auth/people.ts';
+import { personForToken } from './auth/session.ts';
+import type { Config } from './config.ts';
+import type { Db } from './db.ts';
+import { AppError } from './errors.ts';
+import { actionRoutes } from './routes/actions.ts';
+import { authRoutes } from './routes/auth.ts';
+
+declare module 'fastify' {
+  interface FastifyRequest {
+    person?: Person;
+    token?: string;
+  }
+}
+
+/** Everything else needs a signed-in person. */
+const PUBLIC_ROUTES = new Set([
+  '/api/health',
+  '/api/auth/google',
+  '/api/auth/google/callback',
+  '/api/auth/session',
+]);
+
+export interface Dependencies {
+  db: Db;
+  config: Config;
+  google: Google;
+  registry?: Registry;
+  now?: () => Date;
+  log?: boolean;
+}
+
+export async function buildApp({ db, config, google, registry = actions, now = () => new Date(), log }: Dependencies) {
+  const app = Fastify({
+    // Addresses are logged without their query, which can hold sign-in codes.
+    logger: log ? { serializers: { req: (r) => ({ method: r.method, path: r.url.split('?')[0] }) } } : false,
+  });
+  ensureOwner(db, config.ownerEmail);
+
+  const sites = [config.site, ...(config.devSite ? [config.devSite] : [])];
+  await app.register(cors, {
+    origin: sites.map((site) => new URL(site.appUrl).origin),
+    methods: ['GET', 'POST', 'PUT', 'DELETE'],
+    allowedHeaders: ['authorization', 'content-type'],
+  });
+
+  app.addHook('onRequest', async (request) => {
+    // The route pattern, not the raw address: unknown paths stay closed too.
+    if (request.method === 'OPTIONS' || PUBLIC_ROUTES.has(request.routeOptions.url ?? '')) return;
+    const token = /^Bearer (.+)$/.exec(request.headers.authorization ?? '')?.[1];
+    const person = token ? personForToken(db, token, now()) : undefined;
+    if (!person) throw new AppError('not_signed_in', 'Please sign in');
+    request.person = person;
+    request.token = token;
+  });
+
+  app.addHook('onSend', async (_request, reply) => {
+    reply.header('cache-control', 'no-store');
+  });
+
+  app.setErrorHandler((error: FastifyError | Error, request, reply) => {
+    const send = (status: number, code: string, message: string, details?: unknown) =>
+      reply.status(status).send({ error: { code, message, details } });
+
+    if (error instanceof AppError) return send(error.status, error.code, error.message, error.details);
+    if (error instanceof z.ZodError) {
+      return send(400, 'invalid_input', 'Some fields are not valid', error.issues.map((i) => i.path.join('.')));
+    }
+    const status = 'statusCode' in error ? (error.statusCode ?? 500) : 500;
+    if (status < 500) return send(status, 'invalid_input', error.message);
+    request.log.error(error);
+    return send(500, 'internal', 'Something went wrong on the laptop');
+  });
+
+  app.setNotFoundHandler((_request, reply) =>
+    reply.status(404).send({ error: { code: 'not_found', message: 'Not found' } }),
+  );
+
+  app.get('/api/health', () => ({ ok: true }));
+  authRoutes(app, { db, config, google, now });
+  actionRoutes(app, { db, registry, now });
+
+  return app;
+}

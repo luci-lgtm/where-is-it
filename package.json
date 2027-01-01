@@ -1,0 +1,19 @@
+{
+  "name": "where-is-it",
+  "private": true,
+  "type": "module",
+  "workspaces": ["app", "server"],
+  "engines": { "node": ">=26" },
+  "scripts": {
+    "typecheck": "tsc -p server/tsconfig.json && tsc -p app/tsconfig.json",
+    "test": "npm run typecheck && npm test --workspace=server",
+    "test:e2e": "npm run test:e2e --workspace=app",
+    "build": "npm run build --workspace=app"
+  },
+  "dependencies": {
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "typescript": "^7.1.2"
+  }
+}

@@ -1,0 +1,5 @@
+{
+  "extends": "../tsconfig.json",
+  "compilerOptions": { "module": "nodenext", "lib": ["esnext"], "types": ["node"] },
+  "include": ["src", "tests", "../shared"]
+}

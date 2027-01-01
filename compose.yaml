@@ -1,0 +1,73 @@
+name: where-is-it
+
+# Source folders mounted into the development containers
+x-source: &source
+  - ./shared:/w/shared:ro
+  - ./server/src:/w/server/src:ro
+  - ./server/tests:/w/server/tests:ro
+  - ./server/migrations:/w/server/migrations:ro
+  - ./server/vitest.config.ts:/w/server/vitest.config.ts:ro
+  - ./server/tsconfig.json:/w/server/tsconfig.json:ro
+  - ./app/src:/w/app/src:ro
+  - ./app/tests:/w/app/tests:ro
+  - ./app/public:/w/app/public:ro
+  - ./app/index.html:/w/app/index.html:ro
+  - ./app/vite.config.ts:/w/app/vite.config.ts:ro
+  - ./app/tsconfig.json:/w/app/tsconfig.json:ro
+  - ./app/playwright.config.ts:/w/app/playwright.config.ts:ro
+  - ./tsconfig.json:/w/tsconfig.json:ro
+
+services:
+  server:
+    build: { context: ., target: server }
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      DB_PATH: /data/where-is-it.db
+    volumes:
+      - db:/data
+    ports:
+      - "127.0.0.1:3000:3000"
+
+  # Public HTTPS address through Tailscale Funnel
+  tailscale:
+    image: tailscale/tailscale:latest
+    restart: unless-stopped
+    network_mode: service:server
+    depends_on:
+      server: { condition: service_started, restart: true }
+    environment:
+      TS_HOSTNAME: where-is-it
+      TS_STATE_DIR: /var/lib/tailscale
+      TS_AUTH_ONCE: "true"
+      TS_AUTHKEY: ${TS_AUTHKEY:-}
+      TS_SERVE_CONFIG: /config/serve.json
+    volumes:
+      - tailscale-state:/var/lib/tailscale
+      - ./tailscale:/config:ro
+
+  app:
+    profiles: [dev]
+    build: { context: ., target: dev }
+    command: npm run dev --workspace=app
+    environment:
+      VITE_API_URL: http://localhost:3000
+    volumes: *source
+    ports:
+      - "127.0.0.1:5173:5173"
+
+  test:
+    profiles: [test]
+    build: { context: ., target: dev }
+    command: npm test
+    volumes: *source
+
+  e2e:
+    profiles: [test]
+    build: { context: ., target: e2e }
+    command: npm run test:e2e
+    volumes: *source
+
+volumes:
+  db:
+  tailscale-state:

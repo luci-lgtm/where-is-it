@@ -1,0 +1,11 @@
+.git
+.env
+.env.*
+house-plans
+**/node_modules
+**/dist
+**/test-results
+.claude
+.specify
+docs
+specs
