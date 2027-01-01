@@ -78,8 +78,8 @@ with GPU access configured.
 ## Language model: Qwen3 8B through Ollama
 
 - **Decision**: `qwen3:8b` on the GPU, thinking turned off, temperature 0, 4,096-token context.
-- **Rationale**: Popular and multilingual. The download is 5.2 GB. With the context it should use
-  about 6 to 6.5 GB of the 8 GB (calculated, not measured).
+- **Rationale**: Popular and multilingual. The download is 5.2 GB. With the context it takes
+  6 GB, of which about 11% runs on the processor while the desktop uses the same graphics card.
 - **Details**: [Structured output](https://docs.ollama.com/capabilities/structured-outputs) accepts
   a JSON schema, generated from the same Zod definitions. The reply is checked again on the server.
   The model returns names as spoken; the server matches them to real products and places, so the
@@ -89,16 +89,34 @@ with GPU access configured.
 - **Alternatives considered**: Online models (ruled out by FR-029); larger models (do not fit the
   GPU); an MCP server (only useful for outside assistants, ruled out by FR-030).
 
-## Speech to text: whisper.cpp
+### Measured on 2027-01-01
 
-- **Decision**: The official `ghcr.io/ggml-org/whisper.cpp:main` image, which includes ffmpeg, with
-  `large-v3-turbo` on the CPU and automatic language detection.
-- **Rationale**: Handles Romanian and English and leaves the GPU to Qwen. The server's `--convert`
-  option accepts phone recordings.
-- **Alternatives considered**: Browser speech recognition (may send audio to online services);
-  running on the GPU (memory is tight next to Qwen).
-- **Open measurement**: Speed on this CPU, in build step 6. Measuring means downloading the image
-  and model, which was left out of this step.
+20 sentences used while writing the instructions and 12 that were not, in Romanian and English,
+against an invented house. "Right" means every field as expected; the rest still had to be corrected
+or completed by the person.
+
+| Model | Used for tuning | Not used | Median | Longest | First answer after a pause |
+| --- | --- | --- | --- | --- | --- |
+| `qwen3:8b` | 15 of 20 | 9 of 12 | about 1.1 s | 1.7 s | 5 s |
+| `qwen3:4b` | 14 of 20 | 8 of 12 | about 0.9 s | 1.5 s | 4 s |
+
+- 8B stays the default. Its misses are mild: 0.5 kg for 500 g, a name left with its article, an
+  English place name ("pantry") that matches no Romanian place. 4B read "ulei" as "ușă" and got
+  dates wrong.
+- What helped: worked examples, with their fields in the same order as the schema (the model
+  cannot go back to a field it has passed), leaving out fields that were not said, and dates
+  worked out by the server.
+- The model loads when the sheet opens, which hides most of the first wait.
+- One early run, right after both models were first loaded, was about 50 times slower. It did not
+  happen again and the cause is not known.
+
+## Speech: the phone's keyboard
+
+- **Decision**: No speech to text of our own. People use the microphone on the phone's keyboard.
+- **Rationale**: Much simpler: no second model (1.6 GB), recorder or recordings to protect.
+- **Cost**: The keyboard may send audio to its maker. Typed text goes only to the laptop.
+- **Alternatives considered**: whisper.cpp on the laptop (built and then removed); it keeps audio at
+  home and can be added back.
 
 ## Notifications: Web Push
 

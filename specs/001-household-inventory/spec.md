@@ -217,16 +217,18 @@ off and check that the rest of the app still works.
 
 **Voice, text and AI**
 
-- **FR-024**: Users MUST be able to give written or spoken instructions from a phone or laptop.
+- **FR-024**: Users MUST be able to give written instructions from a phone or laptop. Speaking is done
+  with the phone keyboard's own voice typing; the app has no recorder.
 - **FR-025**: System MUST show what it understood and MUST save nothing until the person
   confirms.
 - **FR-026**: System MAY suggest tags for a new item and MUST save only confirmed ones.
 - **FR-027**: The AI model MUST be selectable in settings and replaceable at any time.
 - **FR-028**: Search, manual entry and tagging, stock, shopping and notifications MUST work
   without any AI model.
-- **FR-029**: The AI model MUST run on the owner's computer. Instructions, recordings and item
-  names MUST NOT be sent to an online AI service, including to turn speech into text.
-- **FR-030**: Only the app's own voice and text input may use the assistant. The first version
+- **FR-029**: The AI model MUST run on the owner's computer. The app MUST NOT send
+  instructions or item names to an online AI service. Voice typing belongs to the phone's keyboard,
+  which may send audio to its maker (accepted on 2027-01-01).
+- **FR-030**: Only the app's own text input may use the assistant. The first version
   MUST NOT give external assistants access to the inventory.
 
 **Interface and data**

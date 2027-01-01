@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
 import type { Person } from '../../shared/actions.ts';
+import { Assistant } from './components/Assistant.tsx';
 import { BottomBar, PAGES } from './components/BottomBar.tsx';
 import { ConnectionBanner } from './components/ConnectionBanner.tsx';
 import { ItemForm, type ItemTarget } from './components/ItemForm.tsx';
@@ -33,6 +34,7 @@ export function App() {
   const route = useRoute();
   const [state, setState] = useState<State>({ status: 'loading' });
   const [item, setItem] = useState<ItemTarget | null>(null);
+  const [assistant, setAssistant] = useState(false);
   const [placeTarget, setPlaceTarget] = useState<PlaceTarget | null>(null);
   const { data } = useStore();
 
@@ -119,8 +121,9 @@ export function App() {
       {data && <SearchBar data={data} onOpen={setItem} />}
       <main>{content()}</main>
       <UndoBar />
-      <BottomBar route={path} onAdd={() => data && setItem({ placeId })} />
+      <BottomBar route={path} onAdd={() => data && setItem({ placeId })} onAssistant={() => data && setAssistant(true)} />
       {data && item && <ItemForm data={data} target={item} onClose={() => setItem(null)} />}
+      {data && assistant && <Assistant data={data} onClose={() => setAssistant(false)} />}
       {data && placeTarget && <PlaceForm data={data} target={placeTarget} onClose={() => setPlaceTarget(null)} />}
     </div>
   );

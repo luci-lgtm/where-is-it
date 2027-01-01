@@ -5,7 +5,7 @@ import { buildApp } from '../src/app.ts';
 import type { Google } from '../src/auth/google.ts';
 import { openDatabase } from '../src/db.ts';
 import { importPlan } from '../src/import-plan.ts';
-import { config, owner } from './helpers.ts';
+import { config, fakeModel, owner } from './helpers.ts';
 import { samplePlan } from './sample-plan.ts';
 
 const google: Google = {
@@ -22,6 +22,16 @@ const app = await buildApp({
     push: { ...generateVAPIDKeys(), subject: 'https://example.github.io/' },
   },
   google,
+  model: fakeModel(({ text }) =>
+    text === 'Olive oil'
+      ? { tags: ['cooking'] }
+      : {
+          changes: [
+            { what: 'put', product: 'Honey', quantity: 2, unit: 'pack', place: 'Shed', expires: { day: 10 }, is_food: true },
+            { what: 'to_buy', product: 'Tea', is_food: true },
+          ],
+        },
+  ),
 });
 // Stands in for running the import command.
 app.post('/api/test/import', (request) => importPlan(db, samplePlan(), request.person!));

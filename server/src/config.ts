@@ -20,6 +20,8 @@ export interface Config {
   devSite?: Site;
   /** Notifications are off until these are set. */
   push?: PushKeys;
+  /** Where the language model runs, on the internal network. */
+  modelUrl: string;
   dbPath: string;
   port: number;
 }
@@ -58,6 +60,7 @@ export function readConfig(env: Record<string, string | undefined> = process.env
             subject: env.VAPID_SUBJECT?.trim() || get('APP_URL'),
           }
         : undefined,
+    modelUrl: env.MODEL_URL || 'http://ollama:11434',
     dbPath: env.DB_PATH || 'where-is-it.db',
     port,
   };

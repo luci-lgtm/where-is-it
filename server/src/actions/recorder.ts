@@ -1,7 +1,7 @@
 import type { Db } from '../db.ts';
 
 /** The tables whose rows appear in the history. Every one has an integer `id`. */
-export const TABLES = ['person', 'place', 'product', 'stock_entry', 'tag', 'product_tag', 'shopping_entry'] as const;
+export const TABLES = ['person', 'place', 'product', 'stock_entry', 'tag', 'product_tag', 'shopping_entry', 'setting'] as const;
 export type Table = (typeof TABLES)[number];
 export type Row = Record<string, string | number | null>;
 

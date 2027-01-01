@@ -12,15 +12,15 @@ address, and the local dev server in development, may call it from a browser.
 | `POST /api/auth/session` | `{ code, verifier }` → `{ token, person }` |
 | `GET /api/me` | `{ person }` for the current session |
 | `POST /api/logout` | Ends the session |
-| `GET /api/snapshot` | `{ revision, people, places, products, stock, tags, shopping, settings }` |
+| `GET /api/snapshot` | `{ revision, people, places, products, stock, tags, shopping }` |
 | `GET /api/events` | Live stream of changes |
 | `POST /api/actions` | Runs actions |
 | `POST /api/changes/:id/undo` | Undoes a change |
 | `GET /api/changes` | History, newest first; filters `person`, `product`, `place` (with the places inside it); `limit` (30, at most 500), paged with `before`. Returns `{ changes, more, people }` |
 | `POST /api/assistant/interpret` | Text → proposed actions; writes nothing |
-| `POST /api/assistant/transcribe` | Audio → text; writes nothing |
+| `POST /api/assistant/wake` | Loads the model while the person is typing |
 | `POST /api/assistant/tags` | `{ name }` → `{ tags }`; writes nothing |
-| `GET /api/assistant/models` | Locally installed models |
+| `GET /api/assistant/models` | `{ ready, model, models }`: whether AI input works, the chosen model and the installed ones |
 | `GET /api/push/key` | Public key for notifications |
 | `PUT /api/push`, `DELETE /api/push` | Turns notifications on or off for this device |
 
@@ -51,11 +51,12 @@ laptop is not responding. Streams of people who lose access are closed.
 ## Assistant
 
 - `interpret` request: `{ "text" }`. The server adds today's date, so "the 10th" becomes a date.
-- Response: `{ "proposals": [ { "action", "summary", "choices" } ] }`. `choices` lists candidates
-  for any name that matched several products or places, or none.
+- Response: `{ "proposals": [ ... ] }`, each a `Proposal` from `shared/assistant.ts`: what kind of change
+  it is, the product, place, stock entry, quantity and date found, and `product_choices` and
+  `place_choices` when a name could mean several. The app shows them for correction, and
+  `proposalActions` turns the confirmed ones into actions.
+- Actions sent with the source `assistant` are refused unless [actions.md](./actions.md) allows them.
 - An instruction with no usable action returns an empty list, and the app asks to rephrase.
-- `transcribe` takes the raw recording as the body, at most 60 seconds and 5 MB. The recording is
-  not stored.
 
 ## Errors
 

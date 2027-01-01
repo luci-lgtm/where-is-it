@@ -24,7 +24,7 @@ export function onSignedOut(listener: () => void) {
 
 export const hasSession = () => localStorage.getItem(TOKEN) !== null;
 
-export async function api<T>(path: string, body?: unknown, method = body === undefined ? 'GET' : 'POST'): Promise<T> {
+export async function api<T>(path: string, body?: unknown, method = body === undefined ? 'GET' : 'POST', waitMs = 15_000): Promise<T> {
   const token = localStorage.getItem(TOKEN);
   let response: Response;
   try {
@@ -35,7 +35,7 @@ export async function api<T>(path: string, body?: unknown, method = body === und
         ...(body === undefined ? {} : { 'content-type': 'application/json' }),
       },
       body: body === undefined ? undefined : JSON.stringify(body),
-      signal: AbortSignal.timeout(15_000),
+      signal: AbortSignal.timeout(waitMs),
     });
   } catch {
     throw new ApiError('unreachable', 'The laptop is not responding');

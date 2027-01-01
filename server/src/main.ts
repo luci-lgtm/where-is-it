@@ -1,4 +1,5 @@
 import { buildApp } from './app.ts';
+import { createModel } from './assistant/model.ts';
 import { createGoogle } from './auth/google.ts';
 import { readConfig } from './config.ts';
 import { openDatabase } from './db.ts';
@@ -8,7 +9,7 @@ import { createSend } from './notifications/push.ts';
 const config = readConfig();
 const db = openDatabase(config.dbPath);
 const send = config.push ? createSend(config.push) : undefined;
-const app = await buildApp({ db, config, google: createGoogle(config), send, log: true });
+const app = await buildApp({ db, config, google: createGoogle(config), send, model: createModel(config.modelUrl), log: true });
 const stopChecks = send ? scheduleExpiryChecks(db, send) : () => {};
 
 for (const signal of ['SIGINT', 'SIGTERM']) {

@@ -202,8 +202,63 @@ test('the map lights up where an item is', async ({ page }) => {
   await page.waitForTimeout(1000); // the zoom
   await shot(page, 'map-cupboard');
 
+  // Tapping it again shows the whole floor, and once more goes back in.
+  const view = page.locator('.map-view');
+  await expect(view).toHaveAttribute('style', /scale\(2/);
+  await lit.click();
+  await expect(view).toHaveAttribute('style', /scale\(1\)/);
+  await expect(page.getByRole('heading', { name: 'Cupboard' })).toBeVisible();
+  await page.waitForTimeout(800);
+  await shot(page, 'map-zoomed-out');
+  await lit.click();
+  await expect(view).toHaveAttribute('style', /scale\(2/);
+
   // A drawer is not drawn, so what it is in lights up.
   await page.getByRole('link', { name: 'Drawer 1' }).click();
   await expect(page.getByRole('heading', { name: 'Drawer 1' })).toBeVisible();
   await expect(lit).toHaveAttribute('aria-label', 'Cupboard');
+});
+
+test('AI input shows what it understood and saves only after confirmation', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  await signIn(page);
+  await page.goto('/#/settings');
+  await expect(page.getByText('Ready. The model runs on the laptop.')).toBeVisible();
+  await expect(page.getByLabel('AI model')).toHaveValue('qwen3:8b');
+  await addPlace(page, 'Add a floor or cabin', 'Shed');
+
+  await page.goto('/#/items');
+  const write = async () => {
+    await button(page, 'AI input').click();
+    await sheet(page).getByLabel('What happened?').fill('I put two jars of honey in the shed, and we need tea');
+    await sheet(page).getByRole('button', { name: 'Continue' }).click();
+    await expect(sheet(page).getByText('Is this right?')).toBeVisible();
+  };
+  await write();
+  await shot(page, 'ai-input');
+  await sheet(page).getByRole('button', { name: 'Cancel' }).click();
+  await expect(sheet(page)).toBeHidden();
+  await expect(page.getByRole('button', { name: /^Honey/ })).toBeHidden();
+
+  await write();
+  const honey = sheet(page).getByRole('group', { name: 'Put in stock' });
+  await expect(honey.getByLabel('New item')).toHaveValue('Honey');
+  await expect(honey.getByLabel('Expiry date')).toHaveValue(/-10$/);
+  await honey.getByLabel('Quantity').fill('3');
+  await sheet(page).getByRole('button', { name: 'Save' }).click();
+  await expect(sheet(page)).toBeHidden();
+  await expect(page.getByRole('button', { name: /^Honey.*3 packs/ })).toBeVisible();
+  await page.goto('/#/shopping');
+  await expect(button(page, 'Tick off Tea')).toBeVisible();
+
+  // Suggested tags are saved only when tapped.
+  await button(page, 'Add').click();
+  await sheet(page).getByLabel('Name').fill('Olive oil');
+  await sheet(page).getByText('More').click();
+  await button(page, 'Suggest tags').click();
+  await button(page, '+ cooking').click();
+  await expect(sheet(page).getByLabel(/^Tags/)).toHaveValue('cooking');
+  await shot(page, 'suggested-tags');
+  expect(errors).toEqual([]);
 });

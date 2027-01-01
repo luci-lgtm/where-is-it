@@ -6,8 +6,8 @@
 
 A phone-first web app that records where everything in the house is and tracks stock, shopping and
 expiry. The interface is a static React app on GitHub Pages. Everything else runs on the owner's
-laptop in Docker Compose: a Node.js server with SQLite, a local language model, local speech to
-text, and a Tailscale Funnel tunnel. Buttons and the assistant use the same set of actions, so
+laptop in Docker Compose: a Node.js server with SQLite, a local language model,
+and a Tailscale Funnel tunnel. Buttons and the assistant use the same set of actions, so
 validation, history and undo exist once.
 
 ## Technical Context
@@ -83,7 +83,7 @@ specs/001-household-inventory/
 ### Source Code (repository root)
 
 ```text
-compose.yaml             # server, ollama, whisper, tailscale; dev and test profiles
+compose.yaml             # server, ollama, tailscale; dev and test profiles
 .env.example             # settings without secrets; the real .env is ignored by git
 house-plans/             # ignored by git: scanned PDFs and traced floor plans
 
@@ -96,7 +96,7 @@ server/
 ├── src/
 │   ├── actions/         # one function per action, plus history and undo
 │   ├── rules/           # stock, minimum and expiry rules
-│   ├── assistant/       # Ollama and whisper clients
+│   ├── assistant/       # Ollama client, dates and matching
 │   ├── notifications/   # push sending and expiry check
 │   ├── auth/
 │   ├── routes/
@@ -124,11 +124,10 @@ that search and input rules cannot drift apart.
 | `server` | API and database; port 3000 on `127.0.0.1` only | Internet (Google sign-in, push), models |
 | `tailscale` | Public HTTPS address through Funnel; forwards to `server` | Internet |
 | `ollama` | Language model on the GPU | Internal only |
-| `whisper` | Speech to text on the CPU, with ffmpeg | Internal only |
 | `models` (run once) | Downloads model files into volumes | Internet, no household data |
 | `app`, `test` (profiles) | Interface dev server, tests | Development only |
 
-Volumes: `db`, `ollama-models`, `whisper-models`, `tailscale-state`.
+Volumes: `db`, `ollama-models`, `tailscale-state`.
 
 ## Build Order
 
@@ -139,13 +138,12 @@ Each step ends with something usable and follows the spec's story order.
 3. Push notifications and expiry check (Story 3)
 4. History page (Story 4)
 5. Map with rectangles, then the floor plans traced from the PDFs (Story 5)
-6. Assistant: text, then voice, then tag suggestions (Story 6)
+6. Assistant: text, then tag suggestions (Story 6)
 
 ## Risks
 
 | Risk | Response |
 | --- | --- |
-| Speech on the CPU is too slow (not measured yet) | Measure first in step 6; use a smaller whisper model if over about 5 s for a short sentence |
-| Qwen3 8B struggles with Romanian (not measured yet) | Try 20 real sentences in step 6; change the model setting if needed |
+| Qwen3 8B misreads some sentences (measured, see research.md) | Everything is shown for correction before saving; change the model setting if needed |
 | Funnel is in beta, with unpublished bandwidth limits | Traffic is small; only the public address would change with another tunnel |
 | iPhone notifications need the app on the home screen | Settings explains this when notifications are unavailable |

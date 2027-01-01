@@ -5,7 +5,7 @@ export const PAGES = [
   { route: 'history', label: 'History', icon: 'M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16zm0 4v4l3 2' },
 ] as const;
 
-export function BottomBar({ route, onAdd }: { route: string; onAdd: () => void }) {
+export function BottomBar({ route, onAdd, onAssistant }: { route: string; onAdd: () => void; onAssistant: () => void }) {
   const link = ({ route: target, label, icon }: (typeof PAGES)[number]) => (
     <a key={label} href={`#/${target}`} aria-current={route === target ? 'page' : undefined}>
       <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -17,9 +17,14 @@ export function BottomBar({ route, onAdd }: { route: string; onAdd: () => void }
   return (
     <nav className="bottom-bar" aria-label="Pages">
       {PAGES.slice(0, 2).map(link)}
-      <button className="add" onClick={onAdd} aria-label="Add">
-        +
-      </button>
+      <div className="add-group">
+        <button className="add" onClick={onAdd} aria-label="Add">
+          +
+        </button>
+        <button className="add ai" onClick={onAssistant} aria-label="AI input">
+          AI
+        </button>
+      </div>
       {PAGES.slice(2).map(link)}
     </nav>
   );

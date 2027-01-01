@@ -1,6 +1,8 @@
 import type { Registry } from '../src/actions/run.ts';
 import { buildApp } from '../src/app.ts';
 import type { Google, GoogleIdentity } from '../src/auth/google.ts';
+import type { Ask, Model } from '../src/assistant/model.ts';
+import { AppError } from '../src/errors.ts';
 import { createSession, sha256 } from '../src/auth/session.ts';
 import type { Config } from '../src/config.ts';
 import type { Send } from '../src/notifications/push.ts';
@@ -12,13 +14,32 @@ export const config: Config = {
   ownerEmail: 'owner@gmail.com',
   site: { appUrl: 'https://example.github.io/where-is-it/', publicUrl: 'https://server.example.ts.net' },
   devSite: { appUrl: 'http://localhost:5173', publicUrl: 'http://localhost:3000' },
+  modelUrl: 'http://model.invalid',
   dbPath: ':memory:',
   port: 3000,
 };
 
 export const owner: GoogleIdentity = { sub: 'sub-owner', email: 'owner@gmail.com', emailVerified: true };
 
-export async function setup({ registry, send }: { registry?: Registry; send?: Send } = {}) {
+/** A pretend language model; it is off unless it is given answers. */
+export function fakeModel(answer?: (question: Ask<any>) => unknown): Model {
+  const off = () => new AppError('assistant_unavailable', 'The assistant is not available right now');
+  return {
+    async installed() {
+      if (!answer) throw off();
+      return ['qwen3:4b', 'qwen3:8b'];
+    },
+    async wake() {
+      if (!answer) throw off();
+    },
+    async ask(question) {
+      if (!answer) throw off();
+      return question.answer.parse(answer(question)) as any;
+    },
+  };
+}
+
+export async function setup({ registry, send, model = fakeModel() }: { registry?: Registry; send?: Send; model?: Model } = {}) {
   const db = openDatabase(':memory:');
   const clock = { now: new Date('2027-01-01T10:00:00Z') };
   const state = { identity: owner, redirectUri: '' };
@@ -32,7 +53,7 @@ export async function setup({ registry, send }: { registry?: Registry; send?: Se
       return google.identity;
     },
   };
-  const app = await buildApp({ db, config, google, registry, send, now: () => clock.now });
+  const app = await buildApp({ db, config, google, registry, send, model, now: () => clock.now });
 
   const verifier = 'v'.repeat(43);
 

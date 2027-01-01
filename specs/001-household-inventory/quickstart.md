@@ -15,8 +15,8 @@ This describes the finished first version. Nothing here exists until implementat
 
 ```bash
 # add the missing values from .env.example to .env
-docker compose run --rm models                # download Qwen3 8B and whisper, once
-docker compose up -d                          # server, models and tunnel
+docker compose run --rm models                # download Qwen3 8B, once
+docker compose up -d                          # server, model and tunnel
 docker compose --profile dev up app           # interface on http://localhost:5173
 ```
 
@@ -48,8 +48,8 @@ zero, minimums and the shopping list, expiry alerts, undo.
 | 4 | Set milk's minimum to 2 l and tap minus | Milk on the shopping list, once; notification arrives | Stories 2, 3 |
 | 5 | Keep a second device open during 4 | It updates within 5 seconds | SC-005 |
 | 6 | Tick milk off, then Undo | Stock goes up, then back | FR-009, FR-017 |
-| 7 | Say "Am pus doi litri de lapte în frigider, expiră pe 10" and cancel; repeat and confirm | Nothing saved the first time; saved the second, marked as assistant in the history | Story 6 |
-| 8 | `docker compose stop ollama whisper`, then use the app | Only the assistant is unavailable | FR-028 |
+| 7 | In AI input, write or dictate "Am pus doi litri de lapte în frigider, expiră pe 10" and cancel; repeat and confirm | Nothing saved the first time; saved the second, marked as assistant in the history | Story 6 |
+| 8 | `docker compose stop ollama`, then use the app | Only the assistant is unavailable | FR-028 |
 | 9 | `docker compose stop server` | The app says the laptop is not responding | Edge case |
 | 10 | Open the stapler from search | Its place lights up on the map | Story 5 |
 | 11 | `docker compose exec ollama ollama pull qwen3:4b` | Fails: no internet access | FR-029 |

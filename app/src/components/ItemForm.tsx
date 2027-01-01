@@ -2,8 +2,9 @@ import { useState, type FormEvent } from 'react';
 import type { Product, Snapshot, Unit } from '../../../shared/actions.ts';
 import { UNIT_LABELS } from '../../../shared/format.ts';
 import { normalise } from '../../../shared/search.ts';
-import { ApiError } from '../data/api.ts';
+import { api, ApiError } from '../data/api.ts';
 import { run, tagNames } from '../data/store.ts';
+import { ASSISTANT_MS } from './Assistant.tsx';
 import { PlaceSelect } from './PlaceSelect.tsx';
 import { Sheet } from './Sheet.tsx';
 
@@ -34,6 +35,8 @@ export function ItemForm({ data, target, onClose }: { data: Snapshot; target: It
   const [error, setError] = useState('');
   const [similar, setSimilar] = useState<Pick<Product, 'id' | 'name'>[]>([]);
   const [busy, setBusy] = useState(false);
+  const [suggested, setSuggested] = useState<string[] | null>(null);
+  const [suggesting, setSuggesting] = useState(false);
 
   // When adding, typing the name of a known product adds more of it.
   const known = opened ? undefined : data.products.find((p) => normalise(p.name) === normalise(name));
@@ -56,6 +59,18 @@ export function ItemForm({ data, target, onClose }: { data: Snapshot; target: It
       setBusy(false);
     }
   }
+
+  async function suggest() {
+    setSuggesting(true);
+    setError('');
+    try {
+      setSuggested((await api<{ tags: string[] }>('/api/assistant/tags', { name }, 'POST', ASSISTANT_MS)).tags);
+    } catch (failure) {
+      setError(failure instanceof Error ? failure.message : 'No suggestions');
+    }
+    setSuggesting(false);
+  }
+  const offered = suggested?.filter((tag) => !splitTags(tags).some((t) => normalise(t) === normalise(tag)));
 
   const addStock = (productId: number | string) => ({
     type: 'stock.add',
@@ -131,7 +146,7 @@ export function ItemForm({ data, target, onClose }: { data: Snapshot; target: It
               maxLength={100}
               autoFocus={!opened}
               value={name}
-              onChange={(e) => (setName(e.target.value), setSimilar([]))}
+              onChange={(e) => (setName(e.target.value), setSimilar([]), setSuggested(null))}
               list="product-names"
               autoComplete="off"
             />
@@ -179,6 +194,18 @@ export function ItemForm({ data, target, onClose }: { data: Snapshot; target: It
                   Tags, separated by commas
                   <input value={tags} onChange={(e) => setTags(e.target.value)} autoCapitalize="off" />
                 </label>
+                <div className="chips" role="group" aria-label="Suggested tags">
+                  {offered?.map((tag) => (
+                    <button key={tag} type="button" onClick={() => setTags([...splitTags(tags), tag].join(', '))}>
+                      + {tag}
+                    </button>
+                  ))}
+                  {!suggested && (
+                    <button type="button" disabled={!name.trim() || suggesting} onClick={() => void suggest()}>
+                      {suggesting ? 'Thinking…' : 'Suggest tags'}
+                    </button>
+                  )}
+                </div>
                 <label>
                   Minimum to keep ({UNIT_LABELS[unit]})
                   <input type="number" inputMode="decimal" step="0.001" min="0.001" value={minimum} onChange={(e) => setMinimum(e.target.value)} />

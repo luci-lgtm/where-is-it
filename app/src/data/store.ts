@@ -1,5 +1,5 @@
 import { useMemo, useSyncExternalStore } from 'react';
-import type { ChangeSummary, Place, Snapshot } from '../../../shared/actions.ts';
+import type { ChangeSummary, Place, Snapshot, Source } from '../../../shared/actions.ts';
 import { createSearch } from '../../../shared/search.ts';
 import { api, ApiError, onSignedOut } from './api.ts';
 
@@ -46,9 +46,9 @@ export async function sync(revision: number) {
 export const lostLaptop = () => set({ unreachable: true });
 
 /** Saves actions. Throws when nothing was saved, so that a form never looks successful. */
-export async function run(actions: object[]) {
+export async function run(actions: object[], source: Source = 'manual') {
   try {
-    const { changes } = await api<{ changes: ChangeSummary[] }>('/api/actions', { source: 'manual', actions });
+    const { changes } = await api<{ changes: ChangeSummary[] }>('/api/actions', { source, actions });
     set({ undo: changes });
   } catch (error) {
     if (isUnreachable(error)) set({ unreachable: true });

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type MouseEvent } from 'react';
 import type { Place } from '../../../shared/actions.ts';
 import type { Point } from '../../../shared/floor-plan.ts';
 import { boxOf, drawingOf, labelSpot, litShape } from '../data/map.ts';
@@ -40,16 +40,22 @@ export function HouseMap({ places, level, placeId, decorative }: Props) {
   const lit = placeId === undefined || placeId === level.id ? undefined : litShape(places, placeId, drawing);
   const [width, height] = drawing.plan.size;
 
-  // Starts with the whole level in view, then moves to the lit place.
-  const [arrived, setArrived] = useState(false);
+  // Starts with the whole level in view, then moves to the lit place. Tapping that place again
+  // switches between the two.
+  const [zoomed, setZoomed] = useState(false);
   useEffect(() => {
-    const timer = setTimeout(() => setArrived(true), 150);
+    const timer = setTimeout(() => setZoomed(true), 150);
     return () => clearTimeout(timer);
   }, []);
 
+  function toggleZoom(event: MouseEvent) {
+    event.preventDefault();
+    setZoomed(!zoomed);
+  }
+
   let zoom = 1;
   let [left, top] = [0, 0];
-  if (lit && arrived && level.plan) {
+  if (lit && zoomed && level.plan) {
     const box = boxOf(lit.points);
     zoom = Math.max(1, Math.min(MAX_ZOOM, (width * 0.6) / box.width, (height * 0.6) / box.height));
     // Centred on the place, but never past the edge of the drawing.
@@ -74,6 +80,7 @@ export function HouseMap({ places, level, placeId, decorative }: Props) {
             href={`#/place/${place.id}`}
             className={`map-${place.kind}${place === lit?.place ? ' lit' : ''}`}
             aria-label={place.name}
+            onClick={place === lit?.place ? toggleZoom : undefined}
             tabIndex={decorative ? -1 : undefined}
           >
             <polygon points={path(points)} />

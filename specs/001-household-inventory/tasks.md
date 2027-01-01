@@ -188,29 +188,29 @@ Every command runs in Docker. Nothing is installed on the laptop.
 
 ## Phase 8: User Story 6 - Add by voice or text, with AI help (Priority: P6)
 
-**Goal**: Say or write what happened, check it, confirm
+**Goal**: Write or dictate what happened, check it, confirm
 
-**Independent Test**: Say a Romanian sentence, confirm, check the stock; then stop the models and use the rest
+**Independent Test**: Write a Romanian sentence, confirm, check the stock; then stop the model and use the rest
 
 ### Measure first
 
-- [ ] T075 [US6] Add `ollama` (GPU) and `whisper` on a network without internet access, and the run-once `models` service, to `compose.yaml`
-- [ ] T076 [US6] Measure with 20 real sentences in Romanian and English: speech time, accuracy and GPU memory; record the results in `specs/001-household-inventory/research.md`; use a smaller whisper model if a short sentence takes over about 5 seconds
+- [X] T075 [US6] Add `ollama` (GPU) on a network without internet access, and the run-once `models` service, to `compose.yaml`
+- [X] T076 [US6] Measure with 20 real sentences in Romanian and English: time, accuracy and GPU memory; record the results in `specs/001-household-inventory/research.md`
 
 ### Tests for User Story 6
 
-- [ ] T077 [P] [US6] Test the assistant with fake models in `server/tests/assistant.test.ts`: nothing written before confirmation (SC-008), invalid replies refused, unknown and ambiguous names give choices, only allowed actions proposed, 503 when models are off while the rest works
+- [X] T077 [P] [US6] Test the assistant with fake models in `server/tests/assistant.test.ts`: nothing written before confirmation (SC-008), invalid replies refused, unknown and ambiguous names give choices, only allowed actions proposed, 503 when models are off while the rest works
 
 ### Implementation for User Story 6
 
-- [ ] T078 [US6] Write `server/migrations/006_settings.sql` and implement `setting.update` in `server/src/actions/settings.ts`, accepting only locally installed models, with the data-model.md `setting` table
-- [ ] T079 [P] [US6] Implement the model client in `server/src/assistant/model.ts`: JSON schema from `shared/actions.ts`, thinking off, temperature 0, time limit, reply checked again
-- [ ] T080 [P] [US6] Implement the speech client in `server/src/assistant/speech.ts`, with the size and length limits from contracts/http-api.md and nothing stored
-- [ ] T081 [US6] Turn replies into proposals in `server/src/assistant/interpret.ts`: dates from today, names matched through `shared/search.ts`, similar-name check
-- [ ] T082 [US6] Implement the assistant endpoints in `server/src/routes/assistant.ts`
-- [ ] T083 [US6] Build the assistant sheet in `app/src/components/Assistant.tsx`: write or record, see and correct each proposal, confirm or cancel
-- [ ] T084 [US6] Add tag suggestions, saved only when tapped, to `app/src/components/ItemForm.tsx`
-- [ ] T085 [US6] Add the AI model choice and its status to `app/src/pages/Settings.tsx`
+- [X] T078 [US6] Write `server/migrations/006_settings.sql` and implement `setting.update` in `server/src/actions/settings.ts`, accepting only locally installed models, with the data-model.md `setting` table
+- [X] T079 [P] [US6] Implement the model client in `server/src/assistant/model.ts`: JSON schema from `shared/actions.ts`, thinking off, temperature 0, time limit, reply checked again
+- [X] T080 [P] [US6] Dropped: speech comes from the phone's keyboard (see research.md)
+- [X] T081 [US6] Turn replies into proposals in `server/src/assistant/interpret.ts`: dates from today, names matched through `shared/search.ts`, similar-name check
+- [X] T082 [US6] Implement the assistant endpoints in `server/src/routes/assistant.ts`
+- [X] T083 [US6] Build the assistant sheet in `app/src/components/Assistant.tsx`: write, see and correct each proposal, confirm or cancel
+- [X] T084 [US6] Add tag suggestions, saved only when tapped, to `app/src/components/ItemForm.tsx`
+- [X] T085 [US6] Add the AI model choice and its status to `app/src/pages/Settings.tsx`
 
 **Checkpoint**: All stories work, and all but this one work without AI
 
