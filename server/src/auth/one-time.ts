@@ -2,7 +2,7 @@ import { randomToken } from './session.ts';
 
 const MAX_PENDING = 500;
 
-/** Short-lived, single-use values kept in memory. */
+/** Short-lived values kept in memory, single-use unless only peeked at. */
 export function oneTimeStore<T>(lifetimeMs: number, now: () => Date) {
   const items = new Map<string, { value: T; expires: number }>();
   return {
@@ -12,6 +12,11 @@ export function oneTimeStore<T>(lifetimeMs: number, now: () => Date) {
       const key = randomToken();
       items.set(key, { value, expires: now().getTime() + lifetimeMs });
       return key;
+    },
+    /** Reads a value and keeps it, for those that may be used again. */
+    peek(key: string): T | undefined {
+      const item = items.get(key);
+      return item && item.expires > now().getTime() ? item.value : undefined;
     },
     take(key: string): T | undefined {
       const item = items.get(key);

@@ -94,7 +94,7 @@ export function History({ data }: { data: Snapshot }) {
                       {change.person_name} · {time(change.at)}
                       {change.undone && ' · undone'}
                     </span>
-                    {change.source === 'assistant' && <span className="mark">Assistant</span>}
+                    {change.source !== 'manual' && <span className="mark">{change.source === 'claude' ? 'Claude' : 'Assistant'}</span>}
                   </span>
                   {!change.undone && (
                     <button aria-label={`Undo: ${change.summary}`} onClick={() => undo(change)}>

@@ -104,8 +104,11 @@ The answer is marked as an error and holds a code, a sentence Claude can pass on
 | `not_found` | The item, stock entry, place or list entry does not exist | Advice to read again |
 | `similar_products` | The new name resembles existing ones | Those products |
 | `name_taken` | The product exists | That product |
-| `changed_since` | What would change is no longer as previewed | The new preview text; nothing is saved |
+| `changed_since` | What would change is no longer as previewed | The new preview text, empty if it can no longer be done at all; nothing is saved |
 | `not_prepared` | The prepared change is unknown, expired or someone else's | Advice to read, then prepare again |
+
+Errors from `prepare_changes` also hold `change`: which one in the list failed, counting from 0. A request that
+does not fit the tool's fields at all is refused before this, with a text that names the field.
 
 `changed_since` does not return a new `prepared_id`, so the person has to be asked again.
 

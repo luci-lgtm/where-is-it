@@ -9,24 +9,19 @@ import type { Model } from '../assistant/model.ts';
 import type { Db } from '../db.ts';
 import { AppError } from '../errors.ts';
 import type { Live } from '../live.ts';
-import type { Send } from '../notifications/push.ts';
-import { announceLow, runningLow } from '../notifications/shopping-alert.ts';
+import type { Saving } from '../saving.ts';
 
 const params = z.object({ id: z.coerce.number().int().positive() });
 
-export function actionRoutes(app: FastifyInstance, deps: { db: Db; registry: Registry; now: () => Date; live: Live; send: Send; model: Model }) {
-  const { db, registry, now, live, send, model } = deps;
+export function actionRoutes(app: FastifyInstance, deps: { db: Db; registry: Registry; now: () => Date; live: Live; saving: Saving; model: Model }) {
+  const { db, registry, now, live, saving, model } = deps;
 
   app.post('/api/actions', async (request) => {
     const body = actionRequest.parse(request.body);
     const refused = body.source === 'assistant' && body.actions.find((a) => !ASSISTANT_ACTIONS.has(a.type));
     if (refused) throw new AppError('invalid_input', `The assistant cannot do this: ${refused.type}`);
     await checkSettings(body.actions, () => model.installed());
-    const low = runningLow(db);
-    const changes = runActions(db, registry, request.person!, body, now());
-    live.announce(); // after the transaction: only saved changes are announced
-    announceLow(db, send, low);
-    return { changes };
+    return { changes: saving(() => runActions(db, registry, request.person!, body, now())) };
   });
 
   app.post('/api/changes/:id/undo', (request) => {

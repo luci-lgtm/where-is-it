@@ -23,6 +23,7 @@ import { claudeRoutes } from './routes/claude.ts';
 import { eventRoutes } from './routes/events.ts';
 import { oauthRoutes, signInHint } from './routes/oauth.ts';
 import { snapshotRoutes } from './routes/snapshot.ts';
+import { createSaving } from './saving.ts';
 
 declare module 'fastify' {
   interface FastifyRequest {
@@ -115,9 +116,10 @@ export async function buildApp({ db, config, google, registry = actions, send = 
   app.get('/api/health', () => ({ ok: true }));
   const claude = oauthRoutes(app, { db, config, google, now });
   authRoutes(app, { db, config, google, claude, now });
-  claudeRoutes(app, { db, config, now });
   const live = createLive(db, now);
-  actionRoutes(app, { db, registry, now, live, send, model });
+  const saving = createSaving({ db, live, send });
+  claudeRoutes(app, { db, config, registry, saving, now });
+  actionRoutes(app, { db, registry, now, live, saving, model });
   pushRoutes(app, { db, publicKey: config.push?.publicKey ?? null });
   eventRoutes(app, { live });
   snapshotRoutes(app, { db, now });

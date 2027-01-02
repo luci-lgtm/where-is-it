@@ -1,4 +1,4 @@
-import type { Person } from '../../../shared/actions.ts';
+import type { ClaudeConnection, Person } from '../../../shared/actions.ts';
 import { randomToken, sha256 } from '../auth/session.ts';
 import type { Db } from '../db.ts';
 import type { Client } from './clients.ts';
@@ -68,6 +68,16 @@ export function refreshTokens(db: Db, token: string, client: Client, now: Date):
     if (!found.used_at) db.prepare('UPDATE claude_token SET used_at = ? WHERE id = ?').run(now.toISOString(), found.id);
     return issue(db, found.connection_id, now);
   })();
+}
+
+/** What a person sees in settings. Without one that has run out: it can no longer do anything. */
+export function connectionsOf(db: Db, personId: number, now: Date): ClaudeConnection[] {
+  return db
+    .prepare(
+      `SELECT id, client, created_at FROM claude_connection
+       WHERE person_id = ? AND id IN (SELECT connection_id FROM claude_token WHERE expires_at > ?) ORDER BY id`,
+    )
+    .all(personId, now.toISOString()) as ClaudeConnection[];
 }
 
 /** Ends a connection, and with it its tokens. */

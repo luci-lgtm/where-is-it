@@ -18,7 +18,7 @@ interface PlaceRow {
   name: string;
 }
 
-function readPlaces(db: Db) {
+export function readPlaces(db: Db) {
   const rows = db.prepare('SELECT id, parent_id, kind, name FROM place ORDER BY sort_order, name_key').all() as PlaceRow[];
   const places = new Map(rows.map((place) => [place.id, place]));
   /** The place and everything around it, from the floor down. */

@@ -8,7 +8,9 @@ export type ErrorCode =
   | 'place_not_empty'
   | 'cannot_undo'
   | 'last_person'
-  | 'assistant_unavailable';
+  | 'assistant_unavailable'
+  | 'changed_since'
+  | 'not_prepared';
 
 const STATUS: Record<ErrorCode, number> = {
   invalid_input: 400,
@@ -21,6 +23,8 @@ const STATUS: Record<ErrorCode, number> = {
   cannot_undo: 409,
   last_person: 409,
   assistant_unavailable: 503,
+  changed_since: 409,
+  not_prepared: 404,
 };
 
 export class AppError extends Error {

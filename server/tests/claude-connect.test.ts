@@ -2,6 +2,7 @@ import {
   CLIENT_CAPABILITIES_META_KEY, CLIENT_INFO_META_KEY, PROTOCOL_VERSION_META_KEY,
 } from '@modelcontextprotocol/server';
 import { describe, expect, it } from 'vitest';
+import { createSession } from '../src/auth/session.ts';
 import { claude, CLAUDE_CODE, RETURN, SERVER } from './claude.ts';
 import { owner } from './helpers.ts';
 
@@ -400,6 +401,58 @@ describe('tokens', () => {
       expect(response.statusCode, url).toBe(401);
     }
     expect((await home.app.inject({ url: '/api/me', headers: home.headers })).statusCode).toBe(200);
+  });
+});
+
+describe('the connections in settings', () => {
+  const list = async (home: Home, headers = home.headers) => (await home.app.inject({ url: '/api/claude', headers })).json();
+  const end = (home: Home, id: number | string, headers = home.headers) =>
+    home.app.inject({ method: 'DELETE', url: `/api/claude/${id}`, headers });
+
+  it('shows the address and nothing connected at first', async () => {
+    const home = await claude();
+    expect(await list(home)).toEqual({ address: `${SERVER}/mcp`, connections: [] });
+    const local = await home.app.inject({ url: '/api/claude', headers: { ...home.headers, host: 'localhost:3000' } });
+    expect(local.json().address).toBe('http://localhost:3000/mcp');
+  });
+
+  it('lists only what settings need, until it runs out', async () => {
+    const home = await claude();
+    await home.connect();
+    const code = { client_id: CLAUDE_CODE, redirect_uri: 'http://localhost:5555/callback' };
+    await home.exchange((await home.allow(code)).searchParams.get('code')!, code);
+    expect((await list(home)).connections).toEqual([
+      { id: 1, client: 'claude', created_at: '2027-01-01T10:00:00.000Z' },
+      { id: 2, client: 'claude_code', created_at: '2027-01-01T10:00:00.000Z' },
+    ]);
+    wait(home, 89 * DAY);
+    const headers = home.authorised();
+    expect((await list(home, headers)).connections).toHaveLength(2);
+    wait(home, DAY);
+    expect((await list(home, headers)).connections).toEqual([]);
+  });
+
+  it('ends one at once, with both tokens, and nothing else', async () => {
+    const home = await claude();
+    const [first, second] = [await home.connect(), await home.connect()];
+    const response = await end(home, 1);
+    expect(response.statusCode).toBe(200);
+    expect(await works(home, first.access_token)).toBe(false);
+    expect((await home.refresh(first.refresh_token)).json()).toEqual({ error: 'invalid_grant' });
+    expect(await works(home, second.access_token)).toBe(true);
+    expect((await list(home)).connections).toMatchObject([{ id: 2 }]);
+    expect((await end(home, 1)).statusCode).toBe(404);
+    expect((await end(home, 'x')).statusCode).toBe(400);
+  });
+
+  it("neither shows nor ends someone else's", async () => {
+    const home = await claude();
+    const tokens = await home.connect();
+    await home.run({ type: 'person.add', email: 'second@gmail.com' });
+    const theirs = { authorization: `Bearer ${createSession(home.db, home.all('person')[1].id, home.clock.now)}` };
+    expect((await list(home, theirs)).connections).toEqual([]);
+    expect((await end(home, 1, theirs)).json().error.code).toBe('not_found');
+    expect(await works(home, tokens.access_token)).toBe(true);
   });
 });
 

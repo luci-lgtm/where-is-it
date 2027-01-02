@@ -9,6 +9,7 @@ left and when food expires.
 - **Notifications** for food about to expire and things running low.
 - **AI input**: write or dictate "I put two litres of milk in the fridge, it expires on the 10th",
   in English or Romanian. Nothing is saved until you confirm it.
+- **Claude**, if you connect it: ask it where things are, or tell it what changed.
 - **History** of who changed what, with undo.
 
 ## How it works
@@ -67,6 +68,25 @@ Before your first update, copy the database (see below) **and** the `house-plans
 **Privacy:** if you ask an AI agent to update the map, the room and furniture names in the list reach
 its provider. Run the commands yourself to keep them on your computer. The drawings are never in git
 or in the published interface.
+
+## Connect Claude
+
+Each person can connect their own Claude account. The app works the same without it.
+
+1. In the app, open Settings and copy the address under "Claude".
+2. In Claude on the web, add a custom connector with that address and press Connect.
+3. Sign in with the Google account you use for the app, read the page and press Allow.
+
+It then also works in Claude on the phone and desktop. For Claude Code, run
+`claude mcp add --transport http where-is-it <address>`, then `/mcp` inside it to sign in.
+
+- Claude can read items, places, stock, dates and the shopping list. It can change stock, items and the
+  shopping list, but not places, people or settings.
+- It shows each change and is told to ask before saving. The app cannot check that it did. Changes are marked
+  "Claude" in the history and can be undone.
+- **Privacy:** what Claude reads here, and what you write to it, leaves the house and is processed by
+  Anthropic. The app's own AI input stays on your computer.
+- To end it, press Disconnect in Settings. Removing someone from the access list ends theirs too.
 
 ## Your data
 

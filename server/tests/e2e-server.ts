@@ -2,6 +2,9 @@
 // It is not part of the server image.
 import { rmSync } from 'node:fs';
 import { generateVAPIDKeys } from 'web-push';
+import type { ActionRequest } from '../../shared/actions.ts';
+import { actions } from '../src/actions/index.ts';
+import { runActions } from '../src/actions/run.ts';
 import { buildApp } from '../src/app.ts';
 import type { Google } from '../src/auth/google.ts';
 import { openDatabase } from '../src/db.ts';
@@ -44,6 +47,10 @@ const app = await buildApp({
         },
   ),
 });
+// Stands in for Claude preparing and saving, as the signed-in person.
+app.post('/api/test/claude', (request) =>
+  runActions(db, actions, request.person!, { source: 'claude', actions: request.body as ActionRequest['actions'] }),
+);
 // Stands in for running the import command.
 app.post('/api/test/import', (request) => updateMap(db, [floorPlan.parse(samplePlan())], request.person!).change);
 await app.listen({ host: '127.0.0.1', port: 3000 });

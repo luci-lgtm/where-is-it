@@ -5,6 +5,9 @@ export const TABLES = ['person', 'place', 'product', 'stock_entry', 'tag', 'prod
 export type Table = (typeof TABLES)[number];
 export type Row = Record<string, string | number | null>;
 
+/** A product's column that is only a hint for the next restock, so it never stands in the way of an undo or a save. */
+export const HOUSEKEEPING = 'last_place_id';
+
 export interface RowChange {
   table: Table;
   id: number;

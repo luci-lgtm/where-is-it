@@ -30,6 +30,8 @@ const PRIVATE = [
   'POST /api/assistant/wake',
   'POST /api/assistant/interpret',
   'POST /api/assistant/tags',
+  'GET /api/claude',
+  'DELETE /api/claude/:id',
   'POST /mcp',
   'GET /mcp',
   'PUT /mcp',
@@ -129,7 +131,7 @@ describe('logs', () => {
     }
   });
 
-  it('hold nothing from Claude connecting and asking', async () => {
+  it('hold nothing from Claude connecting, asking and changing', async () => {
     let logs = '';
     for (const method of ['debug', 'log', 'info', 'warn', 'error'] as const) {
       vi.spyOn(console, method).mockImplementation((...args) => void (logs += `${args.map(String).join(' ')}\n`));
@@ -149,11 +151,18 @@ describe('logs', () => {
     const token = second.access_token;
     expect((await home.tool(token, 'find_items', { query: 'Diary' })).data.total).toBe(1);
     expect((await home.tool(token, 'find_items', { query: 7, secret: 'Diary' })).error).toBe(true);
+    const create = { type: 'create_product', name: 'Notebook', unit: 'piece', is_food: false, tags: ['Paper'] };
+    const { prepared_id } = (await home.tool(token, 'prepare_changes', { changes: [create] })).data;
+    expect((await home.tool(token, 'save_changes', { prepared_id })).data.saved).toBe(true);
+    expect((await home.tool(token, 'prepare_changes', { changes: [create] })).data.error.code).toBe('name_taken');
+    expect((await home.tool(token, 'prepare_changes', { changes: [{ ...create, unit: 'Notebook' }] })).error).toBe(true);
     await home.rpc(token, 'Diary');
     await home.app.inject({ method: 'POST', url: '/mcp', headers: { authorization: `Bearer ${token}` }, payload: ['Diary'] });
     home.db.exec('ALTER TABLE product RENAME TO gone');
     const broken = await home.tool(token, 'find_items', { query: 'Diary' });
     expect(broken.data.error).toEqual({ code: 'internal', message: 'Something went wrong on the laptop' });
+    const brokenChange = await home.tool(token, 'prepare_changes', { changes: [create] });
+    expect(brokenChange.data.error.code).toBe('internal');
     home.google.exchange = async () => {
       throw Object.assign(new Error('invalid_grant'), { config: { data: 'client-secret' } });
     };
@@ -165,7 +174,7 @@ describe('logs', () => {
     for (const secret of [
       state, key, code, cookie.split('=')[1]!, first.access_token, first.refresh_token, second.access_token,
       second.refresh_token, 'wrong-token', VERIFIER, 'claude-state', 'google-code', 'client-secret', 'find_items',
-      'owner@gmail.com', 'Diary',
+      'owner@gmail.com', 'Diary', prepared_id, 'prepare_changes', 'save_changes', 'Notebook', 'Paper',
     ]) {
       expect(logs).not.toContain(secret);
     }

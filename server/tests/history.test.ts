@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createSession } from '../src/auth/session.ts';
+import { claude } from './claude.ts';
 import { inventory } from './inventory.ts';
 
 /** The owner sets up the house; a second person uses some milk. */
@@ -97,6 +98,40 @@ describe('history', () => {
     const response = await app.inject({ method: 'POST', url: `/api/changes/${added.id}/undo`, headers: theirs });
     expect(response.json().error.code).toBe('cannot_undo');
     expect(db.prepare('SELECT count(*) AS n FROM person').get()).toEqual({ n: 1 });
+  });
+
+  it('shows what came from Claude, which can be undone like the rest', async () => {
+    const home = await claude();
+    const places = await home.house();
+    await home.run(
+      { type: 'product.create', name: 'Milk', unit: 'l' },
+      { type: 'stock.add', product_id: '$0', place_id: places.cupboard, quantity: 2000 },
+    );
+    const { access_token } = await home.connect();
+    const entry = home.all('stock_entry')[0].id;
+    home.clock.now = new Date('2027-01-01T10:30:00Z');
+    async function use() {
+      const changes = [{ type: 'use_stock', entry_id: entry, quantity: 1, unit: 'l' }];
+      const { prepared_id } = (await home.tool(access_token, 'prepare_changes', { changes })).data;
+      return (await home.tool(access_token, 'save_changes', { prepared_id })).data.history_ids[0] as number;
+    }
+    const latest = async () => (await home.app.inject({ url: '/api/changes', headers: home.headers })).json().changes[0];
+
+    const first = await use();
+    expect(await latest()).toMatchObject({
+      id: first, source: 'claude', person_id: 1, person_name: 'owner@gmail.com', at: '2027-01-01T10:30:00.000Z',
+      summary: 'Milk: 2 l → 1 l in Cupboard', undone: false,
+    });
+    expect((await home.undo(first)).statusCode).toBe(200);
+    expect(await latest()).toMatchObject({ action: 'undo', source: 'manual', undoes_id: first });
+    expect(home.all('stock_entry')[0].quantity).toBe(2000);
+    expect((await home.undo(first)).json().error.code).toBe('cannot_undo');
+
+    // Later changes by others are kept, as with any other undo.
+    const second = await use();
+    await home.run({ type: 'stock.adjust', entry_id: entry, difference: 3000 });
+    await home.undo(second);
+    expect(home.all('stock_entry')[0].quantity).toBe(5000);
   });
 
   it('needs a signed-in person', async () => {

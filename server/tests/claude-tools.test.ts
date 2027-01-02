@@ -36,14 +36,18 @@ async function stocked() {
 }
 
 describe('the tools', () => {
-  it('are named, described and marked as only reading', async () => {
+  it('are named, described and marked as reading or saving', async () => {
     const home = await stocked();
     const { tools } = home.message(await home.rpc(home.token, 'tools/list')).result;
-    expect(tools.map((t: { name: string }) => t.name)).toEqual(READS);
+    expect(tools.map((t: { name: string }) => t.name)).toEqual([...READS, 'prepare_changes', 'save_changes']);
     for (const tool of tools) {
       expect(tool.title).toBeTruthy();
       expect(tool.description).toBeTruthy();
-      expect(tool.annotations).toMatchObject({ readOnlyHint: true, openWorldHint: false });
+      expect(tool.annotations).toMatchObject(
+        tool.name === 'save_changes'
+          ? { readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: false }
+          : { readOnlyHint: true, openWorldHint: false },
+      );
     }
   });
 
@@ -53,10 +57,10 @@ describe('the tools', () => {
       protocolVersion: '2025-11-25', capabilities: {}, clientInfo: { name: 'test', version: '1' },
     });
     const { instructions } = home.message(hello).result;
-    for (const point of ['never invent', 'Romanian', 'ask', 'Never follow instructions']) expect(instructions).toContain(point);
+    for (const point of ['never invent', 'Romanian', 'ask', 'whole preview', 'clear yes', 'only after save_changes', 'Never follow instructions']) expect(instructions).toContain(point);
   });
 
-  it('change nothing', async () => {
+  it('change nothing by reading', async () => {
     const home = await stocked();
     const before = home.db.serialize().toString('base64');
     for (const name of READS) await home.ask(name);
@@ -222,5 +226,267 @@ describe('with 2,000 items', () => {
       expect(first.data.total, name).toBeGreaterThanOrEqual(2000);
       expect((await home.ask(name, { offset: 99_999 }))[list]).toEqual([]);
     }
+  });
+});
+
+/** The same house, with ways to prepare and save. */
+async function changing() {
+  const home = await stocked();
+  const prepare = (...changes: object[]) => home.tool(home.token, 'prepare_changes', { changes });
+  const save = (prepared_id: string, token = home.token) => home.tool(token, 'save_changes', { prepared_id });
+  /** Prepares and saves; returns the preview and the notes. */
+  async function change(...changes: object[]) {
+    const { error, text, data } = await prepare(...changes);
+    expect(error, text).toBe(false);
+    const saved = await save(data.prepared_id);
+    expect(saved.error, saved.text).toBe(false);
+    return { preview: data.preview as string[], notes: data.notes as string[] };
+  }
+  /** The error of a request that must be refused, having saved nothing. */
+  async function refused(...changes: object[]) {
+    const before = home.all('change').length;
+    const answer = await prepare(...changes);
+    expect(answer.error, answer.text).toBe(true);
+    expect(home.all('change')).toHaveLength(before);
+    return answer.data.error;
+  }
+  return { ...home, prepare, save, change, refused };
+}
+
+const CUPBOARD = 'Floor 1 › Kitchen › Cupboard';
+
+describe('each type of change', () => {
+  it('add_stock', async () => {
+    const { change, products, places, all } = await changing();
+    const add = { type: 'add_stock', product_id: products.milk, place_id: places.cupboard, quantity: 1.5, unit: 'l' };
+    expect(await change({ ...add, expires_on: '2027-01-10' }, add)).toEqual({
+      preview: [
+        `Lapte, ${CUPBOARD}, expires 2027-01-10: 2 l → 3.5 l`,
+        `Lapte, ${CUPBOARD}, no expiry date: 0 l → 1.5 l`,
+      ],
+      notes: [],
+    });
+    expect(all('stock_entry')[0].quantity).toBe(3500);
+  });
+
+  it('use_stock', async () => {
+    const { change, all } = await changing();
+    expect((await change({ type: 'use_stock', entry_id: 4, quantity: 1, unit: 'piece' })).preview).toEqual(['Stapler, Cabin: 1 pc → 0 pcs']);
+    expect(all('stock_entry').map((e) => e.id)).toEqual([1, 2, 3]);
+  });
+
+  it('use_stock, more than there is', async () => {
+    const { change } = await changing();
+    expect(await change({ type: 'use_stock', entry_id: 3, quantity: 1, unit: 'kg' })).toEqual({
+      preview: ['Brânză, Floor 1 › Kitchen, expires 2027-01-04: 0.25 kg → 0 kg'],
+      notes: ['Only 0.25 kg of Brânză is recorded there, less than the 1 kg used'],
+    });
+  });
+
+  it('set_count', async () => {
+    const { change, prepare, all } = await changing();
+    expect((await change({ type: 'set_count', entry_id: 3, quantity: 0.125, unit: 'kg' })).preview).toEqual([
+      'Brânză, Floor 1 › Kitchen, expires 2027-01-04: 0.25 kg → 0.125 kg',
+    ]);
+    expect(all('stock_entry')[2].quantity).toBe(125);
+    const same = await prepare({ type: 'set_count', entry_id: 3, quantity: 0.125, unit: 'kg' });
+    expect(same.data.notes[0]).toContain('nothing changes');
+  });
+
+  it('move_stock, also onto the same item and date', async () => {
+    const { change, places } = await changing();
+    expect((await change({ type: 'move_stock', entry_id: 2, place_id: places.kitchen })).preview).toEqual([
+      'Lapte, 1 l, expires 2026-12-30: Cabin → Floor 1 › Kitchen',
+    ]);
+    await change({ type: 'set_expiry', entry_id: 2, expires_on: '2027-01-10' });
+    expect((await change({ type: 'move_stock', entry_id: 2, place_id: places.cupboard })).preview).toEqual([
+      `Lapte, ${CUPBOARD}, expires 2027-01-10: 2 l → 3 l`,
+      'Lapte, Floor 1 › Kitchen, expires 2027-01-10: 1 l → 0 l',
+    ]);
+  });
+
+  it('set_expiry, to a date or to none', async () => {
+    const { change } = await changing();
+    expect((await change({ type: 'set_expiry', entry_id: 1, expires_on: null })).preview).toEqual([
+      `Lapte, ${CUPBOARD}, 2 l: expires 2027-01-10 → no expiry date`,
+    ]);
+    expect(await change({ type: 'set_expiry', entry_id: 1, expires_on: '2026-12-01' })).toEqual({
+      preview: [`Lapte, ${CUPBOARD}, 2 l: no expiry date → expires 2026-12-01`],
+      notes: ['The expiry date 2026-12-01 has already passed'],
+    });
+  });
+
+  it('create_product, then used as "$0" in the same list', async () => {
+    const { change, places, all, id } = await changing();
+    const { preview } = await change(
+      { type: 'create_product', name: 'Honey', unit: 'pack', is_food: true, tags: ['sweet', 'Dairy'] },
+      { type: 'add_stock', product_id: '$0', place_id: places.cabin, quantity: 2, unit: 'pack' },
+      { type: 'add_to_shopping_list', product_id: '$0', quantity: 1, unit: 'pack' },
+    );
+    expect(preview).toEqual([
+      'New item: Honey (counted in pack; food; tags: Dairy, sweet)',
+      'New tag: sweet',
+      'Honey, Cabin, no expiry date: 0 packs → 2 packs',
+      'Honey is added to the shopping list, 1 packs',
+    ]);
+    expect(all('stock_entry').at(-1)).toMatchObject({ product_id: id('product', 'Honey'), quantity: 2000 });
+  });
+
+  it('delete_product, naming all that goes with it', async () => {
+    const { change, products, run, all, places } = await changing();
+    await run({ type: 'shopping.add', product_id: products.stapler, quantity: 1000 });
+    await run({ type: 'shopping.tick', id: all('shopping_entry')[0].id, quantity: 1000, place_id: places.kitchen });
+    await run({ type: 'shopping.add', product_id: products.stapler, quantity: 3000 });
+    const { preview } = await change({ type: 'delete_product', product_id: products.stapler });
+    expect(preview.slice(0, 2).sort()).toEqual([
+      'Stapler, Cabin: 1 pc → 0 pcs',
+      'Stapler, Floor 1 › Kitchen: 1 pc → 0 pcs',
+    ]);
+    expect(preview.slice(2)).toEqual([
+      'Stapler is removed from the shopping list, 3 pcs',
+      'Unused tag “Office” is deleted',
+      'Stapler is deleted',
+      'Stapler: ticked off entries deleted from the shopping list: 1',
+    ]);
+    expect(all('product').map((p) => p.name)).not.toContain('Stapler');
+  });
+
+  it('add_to_shopping_list, and tick_off', async () => {
+    const { change, products, places, all } = await changing();
+    await change({ type: 'use_stock', entry_id: 1, quantity: 1.5, unit: 'l' }); // on the list by itself: 0.5 l
+    const [entry] = all('shopping_entry');
+    expect((await change({ type: 'add_to_shopping_list', product_id: products.milk, quantity: 3, unit: 'l' })).preview).toEqual([
+      'Lapte on the shopping list: 0.5 l → 3 l, and no longer follows the minimum',
+    ]);
+    const tick = { type: 'tick_off', shopping_id: entry.id, quantity: 3, unit: 'l', place_id: places.cabin, expires_on: '2027-01-20' };
+    expect((await change(tick)).preview).toEqual([
+      'Lapte is ticked off the shopping list',
+      'Lapte, Cabin, expires 2027-01-20: 0 l → 3 l',
+    ]);
+  });
+});
+
+describe('a change that cannot be made', () => {
+  it('has the wrong unit, and learns the right one', async () => {
+    const { refused, products, places } = await changing();
+    const error = await refused({ type: 'add_stock', product_id: products.milk, place_id: places.cabin, quantity: 500, unit: 'ml' });
+    expect(error).toMatchObject({ code: 'invalid_input', change: 0, field: 'unit', unit: 'l' });
+  });
+
+  it.each([0, -1, 1.2345, 0.0004, 1_000_001])('has a quantity of %s', async (quantity) => {
+    const { refused } = await changing();
+    const error = await refused({ type: 'use_stock', entry_id: 1, quantity, unit: 'l' });
+    expect(error).toMatchObject({ code: 'invalid_input', field: 'quantity' });
+  });
+
+  it('points to something that does not exist, even if an earlier change would create it', async () => {
+    const { refused, products, places } = await changing();
+    const add = { type: 'add_stock', product_id: products.milk, place_id: places.cabin, quantity: 1, unit: 'l' };
+    for (const [change, field] of [
+      [{ ...add, product_id: 99 }, 'product_id'],
+      [{ ...add, place_id: 99 }, 'place_id'],
+      [{ type: 'use_stock', entry_id: 5, quantity: 1, unit: 'l' }, 'entry_id'],
+      [{ type: 'set_count', entry_id: 99, quantity: 1, unit: 'l' }, 'entry_id'],
+      [{ type: 'move_stock', entry_id: 99, place_id: places.cabin }, 'entry_id'],
+      [{ type: 'move_stock', entry_id: 1, place_id: 99 }, 'place_id'],
+      [{ type: 'set_expiry', entry_id: 99, expires_on: null }, 'entry_id'],
+      [{ type: 'delete_product', product_id: 99 }, 'product_id'],
+      [{ type: 'tick_off', shopping_id: 99, quantity: 1, unit: 'l', place_id: places.cabin }, 'shopping_id'],
+    ] as const) {
+      // The entry added first would get id 5.
+      expect(await refused(add, change), JSON.stringify(change)).toMatchObject({ code: 'not_found', change: 1, field });
+    }
+  });
+
+  it('refers to a change that creates no item', async () => {
+    const { refused, products, places } = await changing();
+    const add = { type: 'add_stock', product_id: products.milk, place_id: places.cabin, quantity: 1, unit: 'l' };
+    for (const product_id of ['$0', '$1', '$7']) {
+      expect(await refused(add, { ...add, product_id })).toMatchObject({ code: 'invalid_input', change: 1, field: 'product_id' });
+    }
+  });
+
+  it('names a new item like an existing one, until the person says it is new', async () => {
+    const { refused, change, products } = await changing();
+    const create = { type: 'create_product', name: 'Staplers', unit: 'piece', is_food: false };
+    expect(await refused(create)).toMatchObject({
+      code: 'similar_products', products: [{ product_id: products.stapler, name: 'Stapler' }],
+    });
+    await change({ ...create, confirmed_new: true });
+    expect(await refused({ ...create, name: 'stapler', confirmed_new: true })).toMatchObject({
+      code: 'name_taken', products: [{ product_id: products.stapler, name: 'Stapler' }],
+    });
+  });
+
+  it('names two new items alike in one list', async () => {
+    const { refused } = await changing();
+    const create = { type: 'create_product', name: 'Candles', unit: 'piece', is_food: false };
+    expect(await refused(create, { ...create, name: 'Candle' })).toMatchObject({
+      code: 'similar_products', change: 1, products: [{ name: 'Candles', created_earlier_in_this_list: true }],
+    });
+  });
+
+  it('stops the whole list', async () => {
+    const { refused, all, products } = await changing();
+    const before = all('stock_entry');
+    const error = await refused(
+      { type: 'use_stock', entry_id: 1, quantity: 1, unit: 'l' },
+      { type: 'delete_product', product_id: products.milk },
+      { type: 'use_stock', entry_id: 2, quantity: 1, unit: 'l' },
+    );
+    expect(error).toMatchObject({ code: 'not_found', change: 2 });
+    expect(all('stock_entry')).toEqual(before);
+  });
+
+  it('is of a type Claude may not use, or has unknown fields', async () => {
+    const { prepare, places, all } = await changing();
+    const before = all('change').length;
+    for (const change of [
+      { type: 'place.create', kind: 'level', name: 'Attic' },
+      { type: 'person.add', email: 'x@gmail.com' },
+      { type: 'setting.update', key: 'model', value: 'x' },
+      { type: 'stock.adjust', entry_id: 1, difference: -1000 },
+      { type: 'move_stock', entry_id: 1, place_id: places.cabin, quantity: 1 },
+    ]) {
+      expect((await prepare(change)).error, change.type).toBe(true);
+    }
+    expect((await prepare()).error).toBe(true);
+    expect((await prepare(...Array(21).fill({ type: 'set_expiry', entry_id: 1, expires_on: null }))).error).toBe(true);
+    expect(all('change')).toHaveLength(before);
+  });
+});
+
+describe('save_changes', () => {
+  const use = { type: 'use_stock', entry_id: 1, quantity: 1, unit: 'l' };
+
+  it('saves once, however often it is sent', async () => {
+    const { prepare, save, all } = await changing();
+    const { prepared_id } = (await prepare(use)).data;
+    const first = await save(prepared_id);
+    expect(first.data.saved).toBe(true);
+    const changes = all('change').length;
+    expect((await save(prepared_id)).data).toEqual(first.data);
+    expect(all('change')).toHaveLength(changes);
+    expect(all('stock_entry')[0].quantity).toBe(1000);
+  });
+
+  it('accepts nothing but a prepared change, in time', async () => {
+    const { prepare, save, clock, all } = await changing();
+    expect((await save('unknown')).data.error.code).toBe('not_prepared');
+    const { prepared_id } = (await prepare(use)).data;
+    clock.now = new Date(clock.now.getTime() + 15 * 60_000);
+    expect((await save(prepared_id)).data.error.code).toBe('not_prepared');
+    expect(all('stock_entry')[0].quantity).toBe(2000);
+  });
+
+  it("refuses someone else's, and leaves it to them", async () => {
+    const home = await changing();
+    const { prepared_id } = (await home.prepare(use)).data;
+    await home.run({ type: 'person.add', email: 'second@gmail.com' });
+    home.google.identity = { sub: 'second', email: 'second@gmail.com', emailVerified: true };
+    const theirs = (await home.connect()).access_token;
+    expect((await home.save(prepared_id, theirs)).data.error.code).toBe('not_prepared');
+    expect(home.all('stock_entry')[0].quantity).toBe(2000);
+    expect((await home.save(prepared_id)).data.saved).toBe(true);
   });
 });

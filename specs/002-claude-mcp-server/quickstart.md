@@ -1,6 +1,6 @@
 # Quickstart: Connect and Validate
 
-Describes the finished feature. Nothing here works until it is implemented.
+The checks with the real Claude are still to be done by the owner; see Results.
 
 ## Prerequisites
 
@@ -74,3 +74,5 @@ Use made-up items for checks 4 to 8 and 10, or undo them afterwards. Record the 
 | --- | --- | --- |
 | 2027-01-02 | T017: real Claude Code and real Google sign-in, against a throwaway server with an empty database | Passed: connected, and `find_items` answered with a total of 0 items, as expected. Afterwards the normal server was running again, its database still at version 6 |
 | 2027-01-02 | T018: claude.ai connected to the real address, on the new version | Passed: connected, and Claude on the phone found real items. The database went to version 7 without a copy, by the owner's choice: it holds only test data |
+| 2027-01-02 | T039: both automated suites | Passed: types, 335 server tests and 11 browser tests, including the consent page and the settings card in both themes |
+| 2027-01-02 | T039: every public address and a sample of the others, without signing in, against the test server | Passed: the public ones show only sign-in details and error pages; all others, and unknown ones, answer `401` with nothing else. Not repeated on the real address, which still ran the version before this |

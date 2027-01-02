@@ -227,9 +227,12 @@ off and check that the rest of the app still works.
   without any AI model.
 - **FR-029**: The AI model MUST run on the owner's computer. The app MUST NOT send
   instructions or item names to an online AI service. Voice typing belongs to the phone's keyboard,
-  which may send audio to its maker (accepted on 2027-01-01).
+  which may send audio to its maker (accepted on 2027-01-01). *Limited by
+  [002-claude-mcp-server](../002-claude-mcp-server/spec.md): this is about the app's own AI input. A person who
+  connects Claude chooses to let it read the inventory online.*
 - **FR-030**: Only the app's own text input may use the assistant. The first version
-  MUST NOT give external assistants access to the inventory.
+  MUST NOT give external assistants access to the inventory. *Replaced by
+  [002-claude-mcp-server](../002-claude-mcp-server/spec.md): each person can connect Claude.*
 
 **Interface and data**
 
@@ -287,4 +290,5 @@ off and check that the rest of the app still works.
 - On some phones, notifications require adding the app to the home screen.
 - Technology and hosting choices from the source plan are left to the planning phase.
 - The owner's computer can run a suitable local model; which one is chosen during planning.
-- Out of scope: external assistant access, backups, photo input, a native mobile app, lending, recipes and QR codes.
+- Out of scope: external assistant access (since added by
+  [002-claude-mcp-server](../002-claude-mcp-server/spec.md)), backups, photo input, a native mobile app, lending, recipes and QR codes.

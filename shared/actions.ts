@@ -112,3 +112,17 @@ export interface ShoppingEntry {
   origin: 'automatic' | 'manual';
   ticked_at: string | null;
 }
+
+/** Claude's permission to act for the signed-in person. */
+export interface ClaudeConnection {
+  id: number;
+  /** claude.ai on the web, desktop and phone, or Claude Code. */
+  client: 'claude' | 'claude_code';
+  created_at: string;
+}
+
+export interface ClaudeConnections {
+  /** What to enter in Claude. */
+  address: string;
+  connections: ClaudeConnection[];
+}

@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import type { Person, Snapshot } from '../../../shared/actions.ts';
 import { AssistantSettings } from '../components/AssistantSettings.tsx';
+import { ClaudeSettings } from '../components/ClaudeSettings.tsx';
 import { Notifications } from '../components/Notifications.tsx';
 import type { PlaceTarget } from '../components/PlaceForm.tsx';
 import { signOut } from '../data/api.ts';
@@ -49,6 +50,7 @@ export function Settings({ data, person, onPlace }: { data: Snapshot; person: Pe
       </section>
       <Notifications />
       <AssistantSettings />
+      <ClaudeSettings />
       <section className="card">
         <h2>Who has access</h2>
         <ul className="list">

@@ -94,7 +94,7 @@ States:
 | id | Also the revision number for live updates |
 | person_id, person_name | Who |
 | at | When |
-| source | `manual` or `assistant` |
+| source | `manual` or `assistant`; also `claude` since [002-claude-mcp-server](../002-claude-mcp-server/data-model.md) |
 | action | Action name from [contracts/actions.md](./contracts/actions.md) |
 | summary | Readable text, for example "Milk: 2 l → 1 l in Fridge" |
 | rows | Every affected row, before and after |

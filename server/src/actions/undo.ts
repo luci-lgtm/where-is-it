@@ -2,7 +2,7 @@ import type { ChangeSummary, Person } from '../../../shared/actions.ts';
 import type { Db } from '../db.ts';
 import { AppError } from '../errors.ts';
 import { applyMinimums } from './minimum.ts';
-import { Recorder, type Row, type RowChange } from './recorder.ts';
+import { HOUSEKEEPING, Recorder, type Row, type RowChange } from './recorder.ts';
 import { saveChange } from './run.ts';
 
 const cannotUndo = (reason: string) => new AppError('cannot_undo', `Cannot undo: ${reason}`);
@@ -42,9 +42,6 @@ function undoStock(db: Db, record: Recorder, { id, before, after }: RowChange) {
     record.insert('stock_entry', { ...key, quantity });
   }
 }
-
-/** Only a hint for the next restock, so it never stands in the way of an undo. */
-const HOUSEKEEPING = 'last_place_id';
 
 /** Takes a rule's own shopping entry out of the way of what is being restored. */
 function dropAutomatic(db: Db, record: Recorder, productId: number) {
