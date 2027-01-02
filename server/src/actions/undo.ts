@@ -86,8 +86,8 @@ function undoRow(db: Db, record: Recorder, change: RowChange) {
 
 export function undoChange(db: Db, person: Person, changeId: number, now = new Date()): ChangeSummary {
   return db.transaction(() => {
-    const change = db.prepare('SELECT summary, rows, source FROM change WHERE id = ?').get(changeId) as
-      | { summary: string; rows: string; source: 'manual' | 'assistant' }
+    const change = db.prepare('SELECT summary, rows FROM change WHERE id = ?').get(changeId) as
+      | { summary: string; rows: string }
       | undefined;
     if (!change) throw new AppError('not_found', 'No such change');
     if (db.prepare('SELECT 1 FROM change WHERE undoes_id = ?').get(changeId)) {

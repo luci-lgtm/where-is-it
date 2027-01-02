@@ -64,7 +64,7 @@ export function runActions(
   db: Db,
   registry: Registry,
   person: Person,
-  request: ActionRequest,
+  request: { source: Source; actions: ActionRequest['actions'] },
   now = new Date(),
 ): ChangeSummary[] {
   return db.transaction(() => {

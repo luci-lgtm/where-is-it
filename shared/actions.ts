@@ -9,6 +9,7 @@ export const placeKind = z.enum(['level', 'cabin', 'room', 'furniture', 'compart
 /** Quantities are whole thousandths: 1.5 litres is 1500. */
 export const quantity = z.number().int().min(0).max(1_000_000_000);
 export const date = z.iso.date();
+/** What the app's own requests may state. */
 export const source = z.enum(['manual', 'assistant']);
 
 /** One action: its `type` picks the schema for the other fields. */
@@ -20,14 +21,15 @@ export const actionRequest = z.strictObject({
 });
 
 export type ActionRequest = z.infer<typeof actionRequest>;
-export type Source = z.infer<typeof source>;
+/** Where a change came from. `claude` is set by the server only. */
+export type Source = ActionRequest['source'] | 'claude';
 
 export interface HistoryEntry {
   id: number;
   person_id: number;
   person_name: string;
   at: string;
-  source: 'manual' | 'assistant';
+  source: Source;
   action: string;
   summary: string;
   undoes_id: number | null;

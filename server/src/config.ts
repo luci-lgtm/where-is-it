@@ -26,6 +26,13 @@ export interface Config {
   port: number;
 }
 
+/** Picks between the two configured sites only; a request never supplies an address. */
+export const siteFor = (config: Config, host: string | undefined): Site =>
+  config.devSite && host === new URL(config.devSite.publicUrl).host ? config.devSite : config.site;
+
+/** Where Google sends the browser back, as registered in Google's console. */
+export const googleReturn = (site: Site) => `${site.publicUrl}/api/auth/google/callback`;
+
 const REQUIRED = [
   'GOOGLE_AUTH_CLIENT_ID',
   'GOOGLE_AUTH_CLIENT_SECRET',

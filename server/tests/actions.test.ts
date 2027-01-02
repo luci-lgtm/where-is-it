@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { z } from 'zod';
-import { defineAction, type Registry } from '../src/actions/run.ts';
+import { defineAction, runActions, type Registry } from '../src/actions/run.ts';
 import { id, name, quantity } from '../../shared/actions.ts';
 import { setup } from './helpers.ts';
 
@@ -77,6 +77,19 @@ describe('actions', () => {
   it('refuses unknown actions', async () => {
     const { run } = await start();
     expect((await run({ type: 'toString' })).statusCode).toBe(400);
+  });
+
+  it('records a change from Claude, which the app itself cannot claim', async () => {
+    const { app, db, authorised, all } = await start();
+    const actions = [{ type: 'test.tag', name: 'Dairy' }];
+    const response = await app.inject({
+      method: 'POST', url: '/api/actions', headers: authorised(), payload: { source: 'claude', actions },
+    });
+    expect(response.statusCode).toBe(400);
+    expect(all('tag')).toHaveLength(0);
+
+    runActions(db, registry, all('person')[0], { source: 'claude', actions });
+    expect(all('change').at(-1)).toMatchObject({ action: 'test.tag', source: 'claude' });
   });
 
   it('lets a later action use what an earlier one created', async () => {

@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { actions } from '../src/actions/index.ts';
+import { claude, VERIFIER } from './claude.ts';
 import { fakeModel, setup } from './helpers.ts';
 import { inventory } from './inventory.ts';
 
@@ -8,6 +9,11 @@ const PUBLIC = [
   'GET /api/auth/google',
   'GET /api/auth/google/callback',
   'POST /api/auth/session',
+  'GET /.well-known/oauth-protected-resource/mcp',
+  'GET /.well-known/oauth-authorization-server',
+  'GET /oauth/authorize',
+  'POST /oauth/consent',
+  'POST /oauth/token',
 ];
 const PRIVATE = [
   'GET /api/me',
@@ -24,6 +30,11 @@ const PRIVATE = [
   'POST /api/assistant/wake',
   'POST /api/assistant/interpret',
   'POST /api/assistant/tags',
+  'POST /mcp',
+  'GET /mcp',
+  'PUT /mcp',
+  'PATCH /mcp',
+  'DELETE /mcp',
 ];
 
 /** Every address the server answers, read from its own route tree. */
@@ -114,6 +125,48 @@ describe('logs', () => {
     expect(logs).toContain('Broken');
     expect(logs).toContain('invalid_grant');
     for (const secret of [session.token, home.headers.authorization.slice(7), code, state, 'abc', 'v'.repeat(43), 'client-secret', 'push-secret', 'owner@gmail.com', 'Diary']) {
+      expect(logs).not.toContain(secret);
+    }
+  });
+
+  it('hold nothing from Claude connecting and asking', async () => {
+    let logs = '';
+    for (const method of ['debug', 'log', 'info', 'warn', 'error'] as const) {
+      vi.spyOn(console, method).mockImplementation((...args) => void (logs += `${args.map(String).join(' ')}\n`));
+    }
+    const home = await claude({ log: { write: (line) => void (logs += line) } });
+    await home.run({ type: 'product.create', name: 'Diary' });
+
+    const { state, cookie, back } = await home.signIn();
+    const key = /name="key" value="([^"]+)"/.exec((await back()).body)![1]!;
+    const allowed = await home.post('/oauth/consent', { key, decision: 'allow' }, { cookie });
+    const code = new URL(allowed.headers.location as string).searchParams.get('code')!;
+    const first = (await home.exchange(code)).json();
+    const second = (await home.refresh(first.refresh_token)).json();
+    await home.exchange(code);
+    await home.refresh('wrong-token');
+
+    const token = second.access_token;
+    expect((await home.tool(token, 'find_items', { query: 'Diary' })).data.total).toBe(1);
+    expect((await home.tool(token, 'find_items', { query: 7, secret: 'Diary' })).error).toBe(true);
+    await home.rpc(token, 'Diary');
+    await home.app.inject({ method: 'POST', url: '/mcp', headers: { authorization: `Bearer ${token}` }, payload: ['Diary'] });
+    home.db.exec('ALTER TABLE product RENAME TO gone');
+    const broken = await home.tool(token, 'find_items', { query: 'Diary' });
+    expect(broken.data.error).toEqual({ code: 'internal', message: 'Something went wrong on the laptop' });
+    home.google.exchange = async () => {
+      throw Object.assign(new Error('invalid_grant'), { config: { data: 'client-secret' } });
+    };
+    await (await home.signIn()).back();
+
+    for (const expected of ['/oauth/authorize', '/oauth/consent', '/oauth/token', '/mcp', 'a tool failed', 'invalid_grant']) {
+      expect(logs).toContain(expected);
+    }
+    for (const secret of [
+      state, key, code, cookie.split('=')[1]!, first.access_token, first.refresh_token, second.access_token,
+      second.refresh_token, 'wrong-token', VERIFIER, 'claude-state', 'google-code', 'client-secret', 'find_items',
+      'owner@gmail.com', 'Diary',
+    ]) {
       expect(logs).not.toContain(secret);
     }
   });
