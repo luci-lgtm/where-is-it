@@ -7,7 +7,7 @@ left and when food expires.
 - **House map** that lights up and zooms to the place.
 - **Stock and shopping list**: what runs low is added to the list by itself.
 - **Notifications** for food about to expire and things running low.
-- **AI input**: write or dictate "I put two litres of milk in the fridge, it expires on the 10th",
+- **AI input**: tap the microphone or write "I put two litres of milk in the fridge, it expires on the 10th",
   in English or Romanian. Nothing is saved until you confirm it.
 - **Claude**, if you connect it: ask it where things are, or tell it what changed.
 - **History** of who changed what, with undo.
@@ -101,8 +101,9 @@ It then also works in Claude on the phone and desktop. For Claude Code, run
 
 - Secrets stay in `.env` and floor plans in `house-plans/`. Git ignores both, so keep your own copy
   of the floor plans.
-- Voice typing belongs to the phone's keyboard, which may send the sound to its maker. The text goes
-  only to your server.
+- Dictation uses the browser's speech recognition, or the phone keyboard's voice typing. Either may
+  send the sound to its maker. The app and your server never receive it; the text goes only to your
+  server.
 - Notifications pass through the browser maker's push service, encrypted.
 
 ## Tests

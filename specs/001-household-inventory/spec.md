@@ -218,7 +218,9 @@ off and check that the rest of the app still works.
 **Voice, text and AI**
 
 - **FR-024**: Users MUST be able to give written instructions from a phone or laptop. Speaking is done
-  with the phone keyboard's own voice typing; the app has no recorder.
+  with the phone keyboard's own voice typing; the app has no recorder. *Replaced by
+  [004-in-app-dictation](../004-in-app-dictation/spec.md): AI input can listen, through the browser's
+  speech recognition.*
 - **FR-025**: System MUST show what it understood and MUST save nothing until the person
   confirms.
 - **FR-026**: System MAY suggest tags for a new item and MUST save only confirmed ones.
@@ -229,7 +231,9 @@ off and check that the rest of the app still works.
   instructions or item names to an online AI service. Voice typing belongs to the phone's keyboard,
   which may send audio to its maker (accepted on 2027-01-01). *Limited by
   [002-claude-mcp-server](../002-claude-mcp-server/spec.md): this is about the app's own AI input. A person who
-  connects Claude chooses to let it read the inventory online.*
+  connects Claude chooses to let it read the inventory online.* *Extended by
+  [004-in-app-dictation](../004-in-app-dictation/spec.md): the browser's maker may also receive the
+  audio of dictation in the app.*
 - **FR-030**: Only the app's own text input may use the assistant. The first version
   MUST NOT give external assistants access to the inventory. *Replaced by
   [002-claude-mcp-server](../002-claude-mcp-server/spec.md): each person can connect Claude.*

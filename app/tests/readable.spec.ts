@@ -1,8 +1,10 @@
 import { expect, test } from '@playwright/test';
 import { button, check, post } from './checks.ts';
+import { fakeRecogniser } from './fake-recogniser.ts';
 
 test('every screen is readable, named and easy to tap, in both themes', async ({ page }) => {
   test.slow();
+  await page.addInitScript(fakeRecogniser);
   await page.goto('/');
   await expect(button(page, 'Sign in with Google')).toBeVisible();
   await check(page, 'readable-sign-in');
@@ -83,6 +85,13 @@ test('every screen is readable, named and easy to tap, in both themes', async ({
   await check(page, 'readable-undo');
 
   await button(page, 'AI input').click();
+  await check(page, 'readable-ai-microphone', 'dialog');
+  await button(page, 'Dictate').click();
+  await expect(page.getByText('Listening…')).toBeVisible();
+  await check(page, 'readable-ai-listening', 'dialog');
+  await page.evaluate(() => window.heard.at(-1)!.onerror?.({ error: 'not-allowed' }));
+  await expect(page.getByRole('dialog').getByRole('alert')).toBeVisible();
+  await check(page, 'readable-ai-message', 'dialog');
   await page.getByLabel('What happened?').fill('I put two jars of honey in the shed, and we need tea');
   await button(page, 'Continue').click();
   await expect(page.getByText('Is this right?')).toBeVisible();

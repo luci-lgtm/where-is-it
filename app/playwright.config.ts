@@ -5,6 +5,11 @@ export default defineConfig({
   outputDir: '/tmp/playwright',
   workers: 1, // the files share one server and its data
   use: { ...devices['Pixel 7'], baseURL: 'http://localhost:5173' },
+  // The drawing tests need the house still empty, which the order of file names alone does not ensure.
+  projects: [
+    { name: 'drawing', testMatch: 'layout.spec.ts' },
+    { name: 'app', testIgnore: 'layout.spec.ts', dependencies: ['drawing'] },
+  ],
   webServer: [
     {
       command: 'node ../server/tests/e2e-server.ts',

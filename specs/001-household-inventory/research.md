@@ -115,6 +115,9 @@ or completed by the person.
 
 ## Speech: the phone's keyboard
 
+*Changed by [004-in-app-dictation](../004-in-app-dictation/research.md): AI input also has its own
+microphone button, which uses the browser's speech recognition.*
+
 - **Decision**: No speech to text of our own. People use the microphone on the phone's keyboard.
 - **Rationale**: Much simpler: no second model (1.6 GB), recorder or recordings to protect.
 - **Cost**: The keyboard may send audio to its maker. Typed text goes only to the laptop.

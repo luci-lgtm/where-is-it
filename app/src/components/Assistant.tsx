@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import type { Snapshot } from '../../../shared/actions.ts';
 import {
   canCreate, confusable, entriesOf, missing, needsEntry, needsPlace, needsQuantity, proposalActions,
@@ -6,12 +6,16 @@ import {
 } from '../../../shared/assistant.ts';
 import { formatQuantity, UNIT_LABELS } from '../../../shared/format.ts';
 import { api } from '../data/api.ts';
+import { canDictate, listen, readLanguage, saveLanguage, TEXT_FULL, type Listening } from '../data/dictation.ts';
 import { placePath, run } from '../data/store.ts';
 import { PlaceSelect } from './PlaceSelect.tsx';
 import { Sheet } from './Sheet.tsx';
 
 /** The first answer after a pause waits for the model to load. */
 export const ASSISTANT_MS = 90_000;
+
+const TEXT_LIMIT = 1000;
+const LANGUAGES = [['ro-RO', 'Română', 'ro'], ['en-US', 'English', 'en']] as const;
 
 const TITLES: Record<ProposalKind, string> = {
   add: 'Put in stock',
@@ -24,12 +28,66 @@ const TITLES: Record<ProposalKind, string> = {
   delete: 'Delete the item',
 };
 
-/** Write what happened (or dictate it with the keyboard), check what was understood, confirm. */
+/** Write or say what happened, check what was understood, confirm. */
 export function Assistant({ data, onClose }: { data: Snapshot; onClose: () => void }) {
   const [text, setText] = useState('');
   const [proposals, setProposals] = useState<Proposal[] | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+
+  const dictation = canDictate();
+  const [language, setLanguage] = useState(readLanguage);
+  const [listening, setListening] = useState(false);
+  const [micMessage, setMicMessage] = useState('');
+  const session = useRef<Listening | null>(null);
+  const microphone = useRef<HTMLButtonElement>(null);
+  const box = useRef<HTMLTextAreaElement>(null);
+
+  /** Turns the microphone off and ignores anything it still had to say. */
+  function silence() {
+    session.current?.cancel();
+    session.current = null;
+    setListening(false);
+  }
+
+  function dictate() {
+    if (session.current) return session.current.stop();
+    const before = text;
+    setMicMessage('');
+    setListening(true);
+    session.current = listen(
+      language,
+      (heard) => {
+        const full = before && heard ? `${before.trimEnd()} ${heard}` : before || heard;
+        setText(full.slice(0, TEXT_LIMIT));
+        if (full !== before) setProposals(null);
+        if (full.length > TEXT_LIMIT) {
+          silence();
+          setMicMessage(TEXT_FULL);
+        }
+      },
+      (message) => {
+        session.current = null;
+        setListening(false);
+        setMicMessage(message);
+      },
+    );
+  }
+
+  // Runs after the sheet has opened. The keyboard stays closed where the person can speak instead.
+  useEffect(() => {
+    (canDictate() ? microphone : box).current?.focus();
+  }, []);
+
+  // The microphone goes off when the sheet closes or the page leaves the screen.
+  useEffect(() => {
+    const hidden = () => document.hidden && silence();
+    document.addEventListener('visibilitychange', hidden);
+    return () => {
+      document.removeEventListener('visibilitychange', hidden);
+      session.current?.cancel();
+    };
+  }, []);
 
   // The model loads while the person is typing.
   useEffect(() => {
@@ -49,6 +107,7 @@ export function Assistant({ data, onClose }: { data: Snapshot; onClose: () => vo
 
   function understand(event: FormEvent) {
     event.preventDefault();
+    silence();
     setProposals(null);
     void attempt(async () => {
       const answer = await api<{ proposals: Proposal[] }>('/api/assistant/interpret', { text }, 'POST', ASSISTANT_MS);
@@ -71,16 +130,58 @@ export function Assistant({ data, onClose }: { data: Snapshot; onClose: () => vo
         <label>
           What happened?
           <textarea
+            ref={box}
             required
-            autoFocus
             rows={3}
-            maxLength={1000}
+            maxLength={TEXT_LIMIT}
             value={text}
-            onChange={(e) => (setText(e.target.value), setProposals(null))}
+            onChange={(e) => (silence(), setText(e.target.value), setProposals(null))}
             placeholder="I put two litres of milk in the fridge, it expires on the 10th"
           />
         </label>
-        <p className="hint">Write in Romanian or English, or use the microphone on your keyboard.</p>
+        {dictation && (
+          <div className="dictation">
+            <button type="button" ref={microphone} className={`mic ${listening ? 'listening' : ''}`} disabled={busy} onClick={dictate}>
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                {listening ? (
+                  <rect x="7" y="7" width="10" height="10" rx="1.5" />
+                ) : (
+                  <path d="M12 3a3 3 0 0 1 3 3v5a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3ZM6 11a6 6 0 0 0 12 0M12 17v4M9 21h6" />
+                )}
+              </svg>
+              {listening ? 'Stop' : 'Dictate'}
+            </button>
+            <div className="chips" role="group" aria-label="Dictation language">
+              {LANGUAGES.map(([code, name, lang]) => (
+                <button
+                  key={code}
+                  type="button"
+                  lang={lang}
+                  aria-pressed={language === code}
+                  disabled={listening}
+                  onClick={() => (setLanguage(code), saveLanguage(code))}
+                >
+                  {name}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+        {dictation && (
+          <p className="listening-status" role="status">
+            {listening && 'Listening…'}
+          </p>
+        )}
+        {micMessage && (
+          <p className="notice" role="alert">
+            {micMessage}
+          </p>
+        )}
+        <p className="hint">
+          {dictation
+            ? 'Write or dictate in Romanian or English. When you dictate, your browser’s maker may receive the audio.'
+            : 'Write in Romanian or English, or use the microphone on your keyboard.'}
+        </p>
         {!proposals && (
           <button className="primary" disabled={busy}>
             {busy ? 'Reading…' : 'Continue'}
