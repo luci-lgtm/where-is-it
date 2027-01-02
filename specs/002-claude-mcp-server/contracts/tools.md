@@ -14,6 +14,9 @@ Served at `/mcp`. Every call needs a token, see [connection.md](./connection.md)
 Every answer with dates includes `today` at home (Europe/Bucharest), so that "on the 10th" is worked out
 from the right day. Quantities are normal numbers with a unit: 1.5 `l`.
 
+Every reading tool returns one page and the `total`; `offset?` skips to the next page. This keeps an
+answer within Claude Code's limit.
+
 ## Reading
 
 **`find_items`**: `query?`, `place_id?`, `tag?`, `offset?`. All given filters apply. A place includes
@@ -34,13 +37,14 @@ everything inside it. Without filters it lists all items. Returns up to 50 and t
 }
 ```
 
-**`list_places`**: `query?`. Returns `place_id`, `kind` and the full path of each. `query` tolerates typos.
+**`list_places`**: `query?`, `offset?`. Returns `places`: `place_id`, `kind` and the full `path` of each, up
+to 200. `query` tolerates typos, and also finds a place by what it is in.
 
-**`list_expiring`**: `days?` (0 to 365, default 3). Returns stock entries as above with the product and
-`days_left`, which is negative once expired.
+**`list_expiring`**: `days?` (0 to 365, default 3), `offset?`. Returns `entries`, soonest first: stock entries
+as above with the product and `days_left`, which is negative once expired. Up to 100.
 
-**`get_shopping_list`**: Returns `shopping_id`, product, quantity, unit and whether it was added
-automatically.
+**`get_shopping_list`**: `offset?`. Returns `entries`: `shopping_id`, product, quantity, unit and whether it
+was added automatically. Up to 200.
 
 Never returned: email addresses, the access list, people's names, floor plan drawings, settings.
 

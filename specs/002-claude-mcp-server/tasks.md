@@ -64,15 +64,15 @@ those files again right before editing, and change only the lines this feature n
 - [X] T015 [US1] Implement the shared read code in `server/src/claude/read.ts` (full place paths, quantities as normal numbers, `today` at home from `server/src/rules/expiry.ts`) and the `find_items` tool in `server/src/claude/tools.ts`, using `createSearch` from `shared/search.ts`
 - [X] T016 [US1] Add the new addresses to `server/tests/security.test.ts`, including that logs hold no codes, tokens, queries, tool input or item names from a full connection and a tool call
 - [X] T017 [US1] **Owner** signs in from Claude Code to a throwaway server, per "Try it without touching real data" in `specs/002-claude-mcp-server/quickstart.md`; record the result there
-- [ ] T018 [US1] **Owner** copies the database per `README.md`, approves starting the new version on the real address, and connects claude.ai on the web; note the client address it presents in `research.md`, and adapt `server/src/claude/clients.ts` if it differs (registration endpoint only if needed)
+- [X] T018 [US1] **Owner** copies the database per `README.md`, approves starting the new version on the real address, and connects claude.ai on the web; note the client address it presents in `research.md`, and adapt `server/src/claude/clients.ts` if it differs (registration endpoint only if needed)
 
 **Checkpoint**: Real Claude finds a real item, from the web and the phone. Nothing else is built before this works
 
 ### The other read tools
 
-- [ ] T019 [P] [US1] Write read tests in `server/tests/claude-tools.test.ts` per contracts/tools.md: typos and diacritics, same results as the app's search, filters by place with its contents and by tag, paging, two entries with different dates, expiry days, shopping list, no email, person name, drawing or setting in any answer, and answers within Claude Code's limit with 2,000 items
-- [ ] T020 [US1] Add `list_places`, `list_expiring` and `get_shopping_list` in `server/src/claude/read.ts` and `server/src/claude/tools.ts`, with titles and read-only marks
-- [ ] T021 [US1] Write points 1, 2, 3 and 6 of the instructions to Claude in `server/src/claude/tools.ts`, per the last section of contracts/tools.md
+- [X] T019 [P] [US1] Write read tests in `server/tests/claude-tools.test.ts` per contracts/tools.md: typos and diacritics, same results as the app's search, filters by place with its contents and by tag, paging, two entries with different dates, expiry days, shopping list, no email, person name, drawing or setting in any answer, and answers within Claude Code's limit with 2,000 items
+- [X] T020 [US1] Add `list_places`, `list_expiring` and `get_shopping_list` in `server/src/claude/read.ts` and `server/src/claude/tools.ts`, with titles and read-only marks
+- [X] T021 [US1] Write points 1, 2, 3 and 6 of the instructions to Claude in `server/src/claude/tools.ts`, per the last section of contracts/tools.md
 
 **Checkpoint**: Story 1 works: questions about places, amounts, dates and shopping
 

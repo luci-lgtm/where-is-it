@@ -73,3 +73,4 @@ Use made-up items for checks 4 to 8 and 10, or undo them afterwards. Record the 
 | Date | What | Result |
 | --- | --- | --- |
 | 2027-01-02 | T017: real Claude Code and real Google sign-in, against a throwaway server with an empty database | Passed: connected, and `find_items` answered with a total of 0 items, as expected. Afterwards the normal server was running again, its database still at version 6 |
+| 2027-01-02 | T018: claude.ai connected to the real address, on the new version | Passed: connected, and Claude on the phone found real items. The database went to version 7 without a copy, by the owner's choice: it holds only test data |

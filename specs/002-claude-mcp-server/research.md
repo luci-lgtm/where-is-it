@@ -45,8 +45,9 @@ and the [MCP TypeScript package](https://github.com/modelcontextprotocol/typescr
 - **Rationale**: The return address decides who receives the code, and it is fixed. So the document does not
   have to be downloaded, and the public sign-in address never makes the laptop open a link it was given.
 - **Checked**: Claude Code's document exists and lists these addresses.
-- **Open until step 1 of the build**: The documentation does not state the address the web, desktop and phone
-  apps present. If they fall back to registration, we add an endpoint that returns one fixed client.
+- **Settled on 2027-01-02**: The documentation does not state the address the web, desktop and phone apps
+  present. Connecting from claude.ai worked with the rules above, so it is one under `https://claude.ai/` with
+  the fixed return address. The exact address is not logged. No registration endpoint is needed.
 - **Alternatives considered**: Open registration (strangers can fill the database; deprecated in the
   latest specification); downloading the document (not needed with fixed addresses).
 

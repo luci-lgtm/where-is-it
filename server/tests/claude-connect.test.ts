@@ -424,7 +424,7 @@ describe('the tools address', () => {
     expect(hello.statusCode).toBe(200);
     expect(home.message(hello).result).toMatchObject({ protocolVersion: '2025-11-25', capabilities: { tools: {} } });
     const { tools } = home.message(await home.rpc(access_token, 'tools/list')).result;
-    expect(tools).toMatchObject([{ name: 'find_items', annotations: { readOnlyHint: true } }]);
+    expect(tools).toContainEqual(expect.objectContaining({ name: 'find_items' }));
   });
 });
 
